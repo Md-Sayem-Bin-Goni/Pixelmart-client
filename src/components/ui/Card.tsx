@@ -13,9 +13,9 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.04] transition-all duration-200 dark:border-slate-800/90 dark:bg-[#0F172A] dark:shadow-black/25 ${
+      className={`rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] transition-colors duration-150 dark:border-zinc-800/90 dark:bg-[#121215] dark:shadow-none ${
         interactive
-          ? "hover:-translate-y-0.5 hover:border-slate-300/90 hover:shadow-md hover:shadow-slate-900/[0.06] dark:hover:border-slate-700 dark:hover:shadow-black/40"
+          ? "hover:border-zinc-300 dark:hover:border-zinc-700"
           : ""
       } ${className}`}
       {...props}

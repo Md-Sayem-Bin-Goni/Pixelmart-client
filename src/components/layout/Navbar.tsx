@@ -1,134 +1,383 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  ShoppingBag,
-  Layers,
+  ChevronDown,
   LayoutDashboard,
-  LogIn,
+  LogOut,
   Menu,
+  Search,
+  Settings,
+  ShoppingBag,
   X,
 } from "lucide-react";
+import { signOut } from "@/lib/auth-client";
+import { UserProfile, UserRole } from "@/types";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LogoMark } from "./LogoMark";
 
 interface NavbarProps {
   cartCount?: number;
-  userRole?: "buyer" | "seller" | "admin" | null;
+  user?: UserProfile | null;
+  userRole?: UserRole | null;
+  onClearUser?: () => void;
 }
 
 const navLinks = [
   { href: "/explore", label: "Explore", match: "/explore" },
   { href: "/explore?category=UI%20Kits", label: "UI Kits", match: null },
   { href: "/explore?category=Code%20Templates", label: "Templates", match: null },
-  { href: "/dashboard/buyer", label: "Sell Assets", match: "/dashboard" },
+  { href: "/dashboard/buyer", label: "Sell", match: "/dashboard" },
 ];
 
-export function Navbar({ cartCount = 0, userRole = null }: NavbarProps) {
-  const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+function getInitials(name?: string | null) {
+  if (!name) return "U";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
+export function Navbar({
+  cartCount = 0,
+  user = null,
+  userRole = null,
+  onClearUser,
+}: NavbarProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const effectiveRole = user?.role ?? userRole;
   const dashboardHref =
-    userRole === "admin"
+    effectiveRole === "admin"
       ? "/dashboard/admin"
-      : userRole === "seller"
+      : effectiveRole === "seller"
       ? "/dashboard/seller"
       : "/dashboard/buyer";
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
+
+  // Keyboard shortcuts: Escape closes menus; Cmd/Ctrl+K or '/' focuses search
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        setDropdownOpen(false);
         setMobileMenuOpen(false);
+        searchInputRef.current?.blur();
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+
+      if (
+        (event.key === "k" && (event.metaKey || event.ctrlKey)) ||
+        (event.key === "/" && !isEditable)
+      ) {
+        event.preventDefault();
+        if (searchInputRef.current) {
+          searchInputRef.current.focus();
+        } else {
+          router.push("/explore");
+        }
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [router]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    setMobileMenuOpen(false);
+    if (trimmed) {
+      router.push(`/explore?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      router.push("/explore");
+    }
+  };
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setDropdownOpen(false);
+      setMobileMenuOpen(false);
+      setIsSigningOut(false);
+      onClearUser?.();
+      router.push("/login");
+      router.refresh();
+    }
+  };
+
+  const showAvatarImage = Boolean(
+    user?.image && user.image !== failedImageUrl
+  );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/80 backdrop-blur-xl transition-colors dark:border-slate-800/80 dark:bg-[#090D16]/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link
-          href="/"
-          onClick={() => setMobileMenuOpen(false)}
-          className="group flex shrink-0 items-center gap-2.5 focus-visible:outline-none"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#6366F1] text-white shadow-sm shadow-indigo-500/30 transition-transform duration-200 group-hover:scale-105">
-            <Layers className="h-5 w-5" />
-          </span>
-          <span className="text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
-            Pixel<span className="text-[#4F46E5] dark:text-[#818CF8]">Mart</span>
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#FAFAFA]/85 backdrop-blur-md transition-colors dark:border-zinc-800/80 dark:bg-[#0A0A0C]/85">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Left: Brand + Editorial Nav */}
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setDropdownOpen(false);
+            }}
+            className="flex shrink-0 items-center gap-2 text-[#09090B] focus-visible:outline-none dark:text-[#F4F4F5]"
+          >
+            <LogoMark className="h-[18px] w-[18px]" />
+            <span className="font-display text-[15px] font-bold tracking-[-0.03em]">
+              PixelMart
+            </span>
+          </Link>
 
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-1 md:flex"
-        >
-          {navLinks.map((link) => {
-            const isActive =
-              link.match !== null && pathname?.startsWith(link.match);
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 md:flex"
+          >
+            {navLinks.map((link) => {
+              const isActive =
+                link.match !== null && pathname?.startsWith(link.match);
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? "bg-indigo-50 text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
-                    : "text-[#64748B] hover:bg-slate-100/80 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-[#F1F5F9]"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setDropdownOpen(false)}
+                  className={`rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    isActive
+                      ? "bg-zinc-200/60 text-[#09090B] dark:bg-zinc-800/80 dark:text-[#F4F4F5]"
+                      : "text-zinc-500 hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-[#F4F4F5]"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
+        {/* Center/Right: Inline Search + Actions */}
         <div className="flex items-center gap-2">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative hidden items-center lg:flex"
+            role="search"
+          >
+            <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search assets..."
+              aria-label="Search assets"
+              className="h-8 w-52 rounded-lg border border-zinc-200/90 bg-white pl-8 pr-11 text-[13px] text-[#09090B] transition-all duration-150 placeholder:text-zinc-400 focus:w-64 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-[#121215] dark:text-[#F4F4F5] dark:placeholder:text-zinc-500 dark:focus:border-zinc-600"
+            />
+            <kbd className="pointer-events-none absolute right-2 rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-zinc-400">
+              ⌘K
+            </kbd>
+          </form>
+
+          <Link
+            href="/explore"
+            aria-label="Search assets"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-[#09090B] lg:hidden dark:border-zinc-800 dark:bg-[#121215] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-[#F4F4F5]"
+          >
+            <Search className="h-3.5 w-3.5" />
+          </Link>
+
           <ThemeToggle />
 
           <Link
             href="/cart"
+            onClick={() => setDropdownOpen(false)}
             aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ""}`}
-            className="relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 px-3 text-sm font-medium text-[#0F172A] shadow-xs backdrop-blur-sm transition-all duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900/80 dark:text-[#F1F5F9] dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:focus-visible:ring-[#6366F1] dark:focus-visible:ring-offset-[#090D16]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-[13px] font-medium text-[#09090B] transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#121215] dark:text-[#F4F4F5] dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
           >
-            <ShoppingBag className="h-4 w-4 text-[#4F46E5] dark:text-[#818CF8]" />
+            <ShoppingBag className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
             <span className="hidden sm:inline">Cart</span>
-            {cartCount > 0 && (
-              <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[#4F46E5] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white dark:bg-[#6366F1]">
-                {cartCount}
-              </span>
-            )}
+            <span
+              className={`inline-flex min-w-[18px] items-center justify-center rounded px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums ${
+                cartCount > 0
+                  ? "bg-[#4F46E5] text-white"
+                  : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+              }`}
+            >
+              {cartCount}
+            </span>
           </Link>
 
-          <div className="hidden items-center gap-2 sm:flex">
-            {userRole ? (
-              <Link href={dashboardHref}>
-                <Button size="sm" variant="outline" className="h-9">
-                  <LayoutDashboard className="h-4 w-4" />
-                  Dashboard
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/login">
-                <Button size="sm" className="h-9 px-3.5">
-                  <LogIn className="h-4 w-4" />
-                  Sign In
-                </Button>
-              </Link>
-            )}
-          </div>
+          {/* Divider */}
+          <span
+            aria-hidden="true"
+            className="hidden h-4 w-px bg-zinc-200 sm:block dark:bg-zinc-800"
+          />
 
+          {/* Auth / User Avatar Dropdown */}
+          {user ? (
+            <div ref={dropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setDropdownOpen((prev) => !prev)}
+                aria-expanded={dropdownOpen}
+                aria-haspopup="menu"
+                aria-label="Account menu"
+                className="flex cursor-pointer items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-1.5 transition-colors hover:bg-zinc-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAFAFA] dark:hover:bg-zinc-800/80 dark:focus-visible:ring-offset-[#0A0A0C]"
+              >
+                {showAvatarImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.image ?? undefined}
+                    alt={user.name || "User avatar"}
+                    onError={() => setFailedImageUrl(user.image ?? null)}
+                    className="h-7 w-7 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700"
+                  />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#09090B] text-[11px] font-semibold tracking-tight text-white ring-1 ring-zinc-200 dark:bg-zinc-100 dark:text-[#09090B] dark:ring-zinc-700">
+                    {getInitials(user.name)}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`hidden h-3 w-3 text-zinc-500 transition-transform duration-150 sm:block dark:text-zinc-400 ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {dropdownOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-lg shadow-zinc-950/[0.06] dark:border-zinc-800 dark:bg-[#121215] dark:shadow-black/50"
+                >
+                  <div className="border-b border-zinc-100 px-3.5 py-3 dark:border-zinc-800/80">
+                    <div className="flex items-center gap-2.5">
+                      {showAvatarImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.image ?? undefined}
+                          alt={user.name || "User avatar"}
+                          className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700"
+                        />
+                      ) : (
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-xs font-semibold text-white ring-1 ring-zinc-200 dark:bg-zinc-100 dark:text-[#09090B] dark:ring-zinc-700">
+                          {getInitials(user.name)}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-[#09090B] dark:text-[#F4F4F5]">
+                          {user.name}
+                        </p>
+                        <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                          {user.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2.5">
+                      <Badge variant="brand" className="uppercase">
+                        {user.role}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="p-1.5">
+                    <Link
+                      href={dashboardHref}
+                      role="menuitem"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-[#F4F4F5]"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                      My Dashboard
+                    </Link>
+                    <Link
+                      href="/dashboard/profile"
+                      role="menuitem"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-[#F4F4F5]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                      Profile Settings
+                    </Link>
+                  </div>
+
+                  <div className="border-t border-zinc-100 p-1.5 dark:border-zinc-800/80">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={isSigningOut}
+                      onClick={handleSignOut}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      {isSigningOut ? "Signing out..." : "Sign Out"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : effectiveRole ? (
+            <Link href={dashboardHref} className="hidden sm:inline-flex">
+              <Button size="sm" variant="outline">
+                Dashboard
+              </Button>
+            </Link>
+          ) : (
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <Link href="/login">
+                <Button size="sm" variant="ghost">
+                  Sign in
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button size="sm" variant="ink">
+                  Get started
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200/90 bg-white/80 text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] md:hidden dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-[#F1F5F9]"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-[#09090B] md:hidden dark:border-zinc-800 dark:bg-[#121215] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-[#F4F4F5]"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" />
@@ -139,12 +388,24 @@ export function Navbar({ cartCount = 0, userRole = null }: NavbarProps) {
         </div>
       </div>
 
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
           id="mobile-nav"
-          className="border-t border-slate-200/80 bg-white/95 px-4 pb-5 pt-3 shadow-lg backdrop-blur-xl md:hidden dark:border-slate-800/80 dark:bg-[#0B1120]/95 dark:shadow-black/40"
+          className="border-t border-zinc-200/80 bg-[#FAFAFA] px-4 pb-5 pt-3 md:hidden dark:border-zinc-800 dark:bg-[#0A0A0C]"
         >
-          <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+          <form onSubmit={handleSearchSubmit} className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search assets..."
+              className="h-9 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-[#121215] dark:text-[#F4F4F5] dark:placeholder:text-zinc-500"
+            />
+          </form>
+
+          <nav className="flex flex-col gap-0.5" aria-label="Mobile navigation">
             {navLinks.map((link) => {
               const isActive =
                 link.match !== null && pathname?.startsWith(link.match);
@@ -154,10 +415,10 @@ export function Navbar({ cartCount = 0, userRole = null }: NavbarProps) {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-indigo-50 text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-[#F1F5F9]"
+                      ? "bg-zinc-200/70 text-[#09090B] dark:bg-zinc-800 dark:text-[#F4F4F5]"
+                      : "text-zinc-600 hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-[#F4F4F5]"
                   }`}
                 >
                   {link.label}
@@ -166,34 +427,49 @@ export function Navbar({ cartCount = 0, userRole = null }: NavbarProps) {
             })}
           </nav>
 
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-200/80 pt-4 dark:border-slate-800/80">
-            {userRole ? (
-              <Link
-                href={dashboardHref}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Button variant="outline" className="w-full">
-                  <LayoutDashboard className="h-4 w-4" />
-                  Dashboard
-                </Button>
-              </Link>
-            ) : (
+          <div className="mt-4 flex flex-col gap-2 border-t border-zinc-200/80 pt-4 dark:border-zinc-800">
+            {user ? (
               <>
-                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full">
-                    <LogIn className="h-4 w-4" />
-                    Sign In
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Button variant="outline" className="w-full justify-start">
+                    <LayoutDashboard className="h-4 w-4" />
+                    My Dashboard
                   </Button>
                 </Link>
                 <Link
-                  href="/register"
+                  href="/dashboard/profile"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <Button variant="outline" className="w-full">
-                    Create Account
+                  <Button variant="outline" className="w-full justify-start">
+                    <Settings className="h-4 w-4" />
+                    Profile Settings
                   </Button>
                 </Link>
+                <Button
+                  variant="ghost"
+                  onClick={handleSignOut}
+                  className="w-full justify-start text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </Button>
               </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="outline" className="w-full">
+                    Sign in
+                  </Button>
+                </Link>
+                <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="ink" className="w-full">
+                    Get started
+                  </Button>
+                </Link>
+              </div>
             )}
           </div>
         </div>

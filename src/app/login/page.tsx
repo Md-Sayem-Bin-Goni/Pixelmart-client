@@ -9,15 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { AuthShowcase } from "@/components/auth/AuthShowcase";
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Lock,
-  LogIn,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 interface FieldErrors {
   email?: string;
@@ -119,42 +111,29 @@ export default function LoginPage() {
   };
 
   return (
-    <section className="relative overflow-hidden py-10 sm:py-16">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-grid-pattern [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15"
-      />
-
-      <div className="relative mx-auto grid max-w-6xl items-stretch gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+    <section className="py-12 sm:py-16">
+      <div className="mx-auto grid max-w-5xl items-stretch gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         <AuthShowcase
-          badgeText="Secure Access"
-          headline="Welcome back to your creative workspace."
-          description="Pick up where you left off — manage your digital downloads, track asset sales, and collaborate across the PixelMart marketplace."
+          badgeText="Account"
+          headline="Welcome back to PixelMart."
+          description="Access your purchased downloads, track seller performance, and manage your workspace from one clean dashboard."
         />
 
         <div className="flex items-center justify-center lg:col-span-7">
-          <Card className="w-full max-w-md border-slate-200/80 bg-white/90 p-7 shadow-xl shadow-slate-900/[0.05] backdrop-blur-xl sm:p-9 dark:border-slate-800/90 dark:bg-[#0F172A]/90 dark:shadow-black/40">
-            <div className="mb-7 space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-[#4F46E5] ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30">
-                <ShieldCheck className="h-3.5 w-3.5" />
+          <Card className="w-full max-w-md p-7 sm:p-8">
+            <div className="mb-6 space-y-1.5">
+              <h1 className="font-display text-2xl font-bold tracking-[-0.03em] text-[#09090B] dark:text-[#F4F4F5]">
                 Sign in
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-[1.7rem] dark:text-[#F1F5F9]">
-                Sign in to PixelMart
               </h1>
-              <p className="text-sm text-[#64748B] dark:text-slate-400">
-                Access your downloads, seller studio, or admin console.
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                Enter your details to access your account.
               </p>
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50/90 px-3.5 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                className="mb-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2.5 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -174,24 +153,20 @@ export default function LoginPage() {
               Continue with Google
             </Button>
 
-            <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-[#64748B] dark:text-slate-500">
-              <span className="h-px flex-1 bg-slate-200/90 dark:bg-slate-800" />
-              <span>or with email</span>
-              <span className="h-px flex-1 bg-slate-200/90 dark:bg-slate-800" />
+            <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+              <span>or</span>
+              <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
             </div>
 
-            <form
-              onSubmit={handleEmailLogin}
-              noValidate
-              className="space-y-4"
-            >
+            <form onSubmit={handleEmailLogin} noValidate className="space-y-4">
               <Input
                 id="email"
-                label="Email address"
+                label="Email"
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="you@example.com"
+                placeholder="you@studio.com"
                 value={email}
                 error={fieldErrors.email}
                 leftIcon={<Mail className="h-4 w-4" />}
@@ -218,7 +193,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    className="cursor-pointer rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -241,22 +216,21 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="mt-2 w-full"
+                className="mt-1 w-full"
                 isLoading={isLoading}
                 disabled={isGoogleLoading}
               >
-                {!isLoading && <LogIn className="h-4 w-4" />}
-                {isLoading ? "Signing in..." : "Sign In"}
+                {isLoading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-[#64748B] dark:text-slate-400">
-              New to PixelMart?{" "}
+            <p className="mt-6 text-center text-[13px] text-zinc-500 dark:text-zinc-400">
+              Don&apos;t have an account?{" "}
               <Link
                 href="/register"
-                className="font-semibold text-[#4F46E5] transition-colors hover:text-[#4338CA] hover:underline dark:text-[#818CF8] dark:hover:text-indigo-300"
+                className="font-medium text-[#09090B] underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-[#09090B] dark:text-[#F4F4F5] dark:decoration-zinc-700 dark:hover:decoration-zinc-300"
               >
-                Create an account
+                Create one
               </Link>
             </p>
           </Card>

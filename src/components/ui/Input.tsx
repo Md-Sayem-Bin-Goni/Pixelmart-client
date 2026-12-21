@@ -26,14 +26,14 @@ export function Input({
       {label && (
         <label
           htmlFor={id}
-          className="block text-sm font-medium text-[#0F172A] dark:text-slate-200"
+          className="block text-[13px] font-medium text-[#09090B] dark:text-zinc-200"
         >
           {label}
         </label>
       )}
       <div className="relative flex items-center">
         {leftIcon && (
-          <span className="pointer-events-none absolute left-3 flex items-center text-slate-400 dark:text-slate-500">
+          <span className="pointer-events-none absolute left-3 flex items-center text-zinc-400 dark:text-zinc-500">
             {leftIcon}
           </span>
         )}
@@ -41,17 +41,17 @@ export function Input({
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={errorId ?? hintId}
-          className={`w-full rounded-xl border bg-white py-2.5 text-sm text-[#0F172A] shadow-xs transition-all duration-150 placeholder:text-[#94A3B8] hover:border-slate-300 focus:border-[#4F46E5] focus:outline-none focus:ring-3 focus:ring-[#4F46E5]/15 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-900/75 dark:text-[#F1F5F9] dark:shadow-none dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus:border-[#6366F1] dark:focus:ring-[#6366F1]/20 ${
-            leftIcon ? "pl-10" : "pl-3.5"
-          } ${rightElement ? "pr-10" : "pr-3.5"} ${
+          className={`h-10 w-full rounded-lg border bg-white text-sm text-[#09090B] transition-colors duration-150 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/15 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#0E0E11] dark:text-[#F4F4F5] dark:placeholder:text-zinc-500 dark:hover:border-zinc-700 dark:focus:border-[#6366F1] dark:focus:ring-[#6366F1]/20 ${
+            leftIcon ? "pl-9" : "pl-3"
+          } ${rightElement ? "pr-10" : "pr-3"} ${
             error
-              ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 dark:border-rose-500/80 dark:focus:border-rose-500 dark:focus:ring-rose-500/20"
-              : "border-slate-200/90 dark:border-slate-700/80"
+              ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 dark:border-rose-500/70"
+              : "border-zinc-200 dark:border-zinc-800"
           } ${className}`}
           {...props}
         />
         {rightElement && (
-          <span className="absolute right-2.5 flex items-center">
+          <span className="absolute right-2 flex items-center">
             {rightElement}
           </span>
         )}
@@ -61,7 +61,7 @@ export function Input({
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-xs text-[#64748B] dark:text-slate-400">
+        <p id={hintId} className="text-xs text-zinc-500 dark:text-zinc-400">
           {hint}
         </p>
       ) : null}

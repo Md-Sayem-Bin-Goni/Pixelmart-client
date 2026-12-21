@@ -16,9 +16,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PixelMart — Multi-Vendor Digital Marketplace",
+  title: "PixelMart — Curated Digital Product Marketplace",
   description:
-    "Discover vetted UI kits, icon packs, code templates, 3D assets, and fonts from independent creators.",
+    "Vetted UI kits, Next.js templates, icon libraries, 3D assets, and typefaces from independent creators.",
 };
 
 export default function RootLayout({
@@ -32,7 +32,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${jakarta.variable} ${inter.variable}`}
     >
-      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased transition-colors duration-200 dark:bg-[#090D16] dark:text-[#F1F5F9]">
+      <body className="min-h-screen bg-[#FAFAFA] text-[#09090B] font-sans antialiased transition-colors duration-150 dark:bg-[#0A0A0C] dark:text-[#F4F4F5]">
         <AppShell>{children}</AppShell>
       </body>
     </html>

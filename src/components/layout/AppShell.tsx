@@ -9,11 +9,16 @@ import { Footer } from "./Footer";
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const { totalItems } = useCart();
-  const { user } = useAuth();
+  const { user, clearUser } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar cartCount={totalItems} userRole={user?.role ?? null} />
+      <Navbar
+        cartCount={totalItems}
+        user={user}
+        userRole={user?.role ?? null}
+        onClearUser={clearUser}
+      />
       <main className="flex-1">{children}</main>
       <Footer />
     </div>
