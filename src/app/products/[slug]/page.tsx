@@ -270,7 +270,7 @@ export default function ProductDetailsPage() {
               Overview & Deliverables
             </h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              {product.description}
+              {product.description || product.shortDescription}
             </p>
 
             {product.tags && product.tags.length > 0 && (
@@ -294,9 +294,9 @@ export default function ProductDetailsPage() {
           <Card className="p-6 dark:border-zinc-800 dark:bg-zinc-950">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="brand">{product.category}</Badge>
-              <Badge variant="neutral">{product.fileType}</Badge>
+              <Badge variant="default">{product.fileType}</Badge>
               {product.version && (
-                <Badge variant="neutral">v{product.version}</Badge>
+                <Badge variant="default">v{product.version}</Badge>
               )}
             </div>
 

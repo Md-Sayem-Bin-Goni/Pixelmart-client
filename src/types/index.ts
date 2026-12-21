@@ -22,6 +22,8 @@ export interface Product {
   category: string;
   shortDescription: string;
   fullDescription: string;
+  description?: string;
+  version?: string;
   thumbnailUrl: string;
   previewImages: string[];
   fileType: string;
@@ -34,6 +36,7 @@ export interface Product {
   status: ProductStatus;
   rejectionReason?: string;
   totalSales: number;
+  salesCount?: number;
   averageRating: number;
   reviewCount: number;
   createdAt: string;
