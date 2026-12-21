@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { CartProvider, useCart } from "@/context/CartContext";
@@ -13,12 +13,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar
-        cartCount={totalItems}
-        user={user}
-        userRole={user?.role ?? null}
-        onClearUser={clearUser}
-      />
+      <Suspense fallback={null}>
+        <Navbar
+          cartCount={totalItems}
+          user={user}
+          userRole={user?.role ?? null}
+          onClearUser={clearUser}
+        />
+      </Suspense>
       <main className="flex-1">{children}</main>
       <Footer />
     </div>
