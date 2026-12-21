@@ -1,17 +1,95 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-ink: #0F172A;
   --color-muted: #64748B;
   --color-brand: #4F46E5;
+  --color-brand-hover: #4338CA;
+  --color-brand-dark: #6366F1;
   --color-accent: #10B981;
   --font-sans: var(--font-jakarta), var(--font-inter), Arial, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 html,
 body {
   background-color: #F8FAFC;
   color: #0F172A;
+  scroll-behavior: smooth;
+}
+
+.dark html,
+.dark body,
+html.dark,
+html.dark body {
+  background-color: #090D16;
+  color: #F1F5F9;
+}
+
+::selection {
+  background-color: rgb(79 70 229 / 0.18);
+  color: #312E81;
+}
+
+.dark ::selection {
+  background-color: rgb(99 102 241 / 0.35);
+  color: #E0E7FF;
+}
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgb(51 65 85 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(51 65 85 / 0.28) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+
+.dark html,
+.dark body,
+html.dark,
+html.dark body {
+  background-color: #090D16;
+  color: #F1F5F9;
+}
+
+::selection {
+  background-color: rgb(79 70 229 / 0.18);
+  color: #312E81;
+}
+
+.dark ::selection {
+  background-color: rgb(99 102 241 / 0.35);
+  color: #E0E7FF;
+}
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgb(51 65 85 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(51 65 85 / 0.28) 1px, transparent 1px);
+  background-size: 32px 32px;
 }

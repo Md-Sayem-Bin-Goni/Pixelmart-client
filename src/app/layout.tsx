@@ -27,8 +27,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${jakarta.variable} ${inter.variable}`}
+    >
+      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased transition-colors duration-200 dark:bg-[#090D16] dark:text-[#F1F5F9]">
         <AppShell>{children}</AppShell>
       </body>
     </html>
