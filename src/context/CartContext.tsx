@@ -24,8 +24,19 @@ interface CartContextValue {
   clearCart: () => void;
 }
 
-const STORAGE_KEY = "pixelmart_cart_v1";
+const CART_STORAGE_KEY = "pixelmart_cart_v1";
+const CART_CLEARED_EVENT = "pixelmart:cart-cleared";
 const CartContext = createContext<CartContextValue | null>(null);
+
+export function clearStoredCart() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(CART_STORAGE_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+  window.dispatchEvent(new Event(CART_CLEARED_EVENT));
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -33,7 +44,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as CartItem[];
         if (Array.isArray(parsed)) setItems(parsed);
@@ -48,11 +59,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
     } catch {
       // ignore quota errors
     }
   }, [items, hydrated]);
+
+  useEffect(() => {
+    const handleExternalClear = () => setItems([]);
+    window.addEventListener(CART_CLEARED_EVENT, handleExternalClear);
+    return () => window.removeEventListener(CART_CLEARED_EVENT, handleExternalClear);
+  }, []);
 
   const addItem = (product: Product, quantity = 1) => {
     const unitPrice =

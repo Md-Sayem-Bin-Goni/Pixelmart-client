@@ -12,14 +12,13 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 interface AdminModule {
   label: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  href?: string;
+  href: string;
 }
 
 const ADMIN_MODULES: AdminModule[] = [
@@ -27,6 +26,7 @@ const ADMIN_MODULES: AdminModule[] = [
     label: "User Management",
     description: "Review accounts, adjust roles, and block abusive users.",
     icon: Users,
+    href: "/dashboard/admin/users",
   },
   {
     label: "Seller Applications",
@@ -63,32 +63,6 @@ export default function AdminOverviewPage() {
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             {ADMIN_MODULES.map((module) => {
               const Icon = module.icon;
-
-              if (!module.href) {
-                return (
-                  <div
-                    key={module.label}
-                    className="rounded-xl border border-zinc-200/90 bg-zinc-50/60 p-4 dark:border-zinc-800 dark:bg-zinc-900/50"
-                    aria-disabled="true"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <p className="text-sm font-semibold">{module.label}</p>
-                      </div>
-                      <Badge
-                        variant="warning"
-                        className="shrink-0 px-1.5 py-0 text-[10px]"
-                      >
-                        Coming soon
-                      </Badge>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                      {module.description}
-                    </p>
-                  </div>
-                );
-              }
 
               return (
                 <Link

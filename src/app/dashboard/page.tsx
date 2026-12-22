@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { AccountBlockedScreen } from "@/components/auth/RoleGuard";
 import { UserRole } from "@/types";
 
 const ROLE_DASHBOARD_HOME: Record<UserRole, string> = {
@@ -13,11 +14,11 @@ const ROLE_DASHBOARD_HOME: Record<UserRole, string> = {
 };
 
 export default function DashboardPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isBlocked } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isBlocked) return;
 
     if (!user) {
       router.replace("/login");
@@ -25,7 +26,11 @@ export default function DashboardPage() {
     }
 
     router.replace(ROLE_DASHBOARD_HOME[user.role] ?? "/dashboard/profile");
-  }, [isLoading, user, router]);
+  }, [isLoading, isBlocked, user, router]);
+
+  if (isBlocked) {
+    return <AccountBlockedScreen />;
+  }
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">

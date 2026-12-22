@@ -22,14 +22,13 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { signOut } from "@/lib/auth-client";
 import { UserRole } from "@/types";
-import { RoleGuard } from "@/components/auth/RoleGuard";
+import { RoleGuard, AccountBlockedScreen } from "@/components/auth/RoleGuard";
 import { Badge } from "@/components/ui/Badge";
 
 interface NavItem {
   label: string;
-  href?: string;
+  href: string;
   icon: React.ComponentType<{ className?: string }>;
-  comingSoon?: boolean;
 }
 
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
@@ -48,7 +47,11 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   ],
   admin: [
     { label: "Admin Overview", href: "/dashboard/admin", icon: LayoutDashboard },
-    { label: "User Management", icon: Users, comingSoon: true },
+    {
+      label: "User Management",
+      href: "/dashboard/admin/users",
+      icon: Users,
+    },
     {
       label: "Seller Applications",
       href: "/dashboard/admin/seller-applications",
@@ -76,7 +79,7 @@ export function DashboardShell({
   subtitle,
   children,
 }: DashboardShellProps) {
-  const { user, clearUser } = useAuth();
+  const { user, clearUser, isBlocked } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -91,6 +94,10 @@ export function DashboardShell({
       router.push("/login");
     }
   };
+
+  if (isBlocked) {
+    return <AccountBlockedScreen />;
+  }
 
   return (
     <RoleGuard allowedRoles={allowedRoles}>
@@ -138,29 +145,6 @@ export function DashboardShell({
               <nav className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-
-                  if (item.comingSoon || !item.href) {
-                    return (
-                      <div
-                        key={item.label}
-                        aria-disabled="true"
-                        title="Coming soon"
-                        className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 dark:text-slate-500"
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">
-                          {item.label}
-                        </span>
-                        <Badge
-                          variant="warning"
-                          className="shrink-0 px-1.5 py-0 text-[10px]"
-                        >
-                          Coming soon
-                        </Badge>
-                      </div>
-                    );
-                  }
-
                   const active = pathname === item.href;
                   return (
                     <Link

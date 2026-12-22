@@ -33,6 +33,26 @@ export interface RequestOptions extends RequestInit {
   query?: Record<string, string | number | undefined>;
 }
 
+export const ACCOUNT_BLOCKED_EVENT = "pixelmart:account-blocked";
+
+export function isApiForbiddenError(error: unknown): error is ApiClientError {
+  return error instanceof ApiClientError && error.statusCode === 403;
+}
+
+export function isBlockedAccountMessage(
+  message: string | null | undefined
+): boolean {
+  return typeof message === "string" && /block|suspend/i.test(message);
+}
+
+export function isBlockedAccountError(error: unknown): error is ApiClientError {
+  return (
+    isApiForbiddenError(error) &&
+    (isBlockedAccountMessage(error.baseMessage) ||
+      isBlockedAccountMessage(error.message))
+  );
+}
+
 export function isApiNotFoundError(error: unknown): error is ApiClientError {
   return error instanceof ApiClientError && error.statusCode === 404;
 }
@@ -189,6 +209,16 @@ export async function apiFetch<T>(
       details && !baseMessage.includes(details)
         ? `${baseMessage} (${details})`
         : baseMessage;
+
+    if (response.status === 403 && isBlockedAccountMessage(message)) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(ACCOUNT_BLOCKED_EVENT, {
+            detail: { message: baseMessage },
+          })
+        );
+      }
+    }
 
     throw new ApiClientError(response.status, message, errors, baseMessage);
   }
