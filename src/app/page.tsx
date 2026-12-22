@@ -6,6 +6,7 @@ import { ArrowRight, Search, Sparkles, TrendingUp, ShieldCheck } from "lucide-re
 import { apiFetch } from "@/lib/api-client";
 import { Product } from "@/types";
 import { ProductCard } from "@/components/products/ProductCard";
+import { AiRecommendationsSection } from "@/components/products/AiRecommendationsSection";
 
 const CATEGORIES = [
   "UI Kits",
@@ -232,6 +233,11 @@ export default function HomePage() {
             Trending products will appear once approved items are seeded.
           </div>
         )}
+      </section>
+
+      {/* AI Recommendations */}
+      <section className="pt-12">
+        <AiRecommendationsSection />
       </section>
     </div>
   );

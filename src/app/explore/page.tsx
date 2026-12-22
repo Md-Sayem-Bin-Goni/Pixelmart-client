@@ -13,6 +13,7 @@ import {
 import { apiFetch } from "@/lib/api-client";
 import { Product } from "@/types";
 import { ProductCard } from "@/components/products/ProductCard";
+import { AiRecommendationsSection } from "@/components/products/AiRecommendationsSection";
 
 const CATEGORIES = [
   "UI Kits",
@@ -363,6 +364,11 @@ function ExploreContent() {
             Filters
           </button>
         </div>
+      </div>
+
+      {/* AI Recommendations */}
+      <div className="mt-6">
+        <AiRecommendationsSection initialCategory={category || undefined} compact />
       </div>
 
       {/* Main Content */}
