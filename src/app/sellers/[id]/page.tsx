@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -28,7 +28,7 @@ interface SellerProfileMeta {
   avatar?: string;
 }
 
-export default function SellerStorefrontPage() {
+function SellerStorefrontContent() {
   const params = useParams<{ id: string }>();
   const sellerKey = decodeURIComponent(params?.id || "");
   const { addItem } = useCart();
@@ -253,5 +253,17 @@ export default function SellerStorefrontPage() {
         </div>
       )}
     </main>
+  );
+}
+
+export default function SellerStorefrontPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto min-h-[70vh] w-full max-w-6xl px-4 py-10" />
+      }
+    >
+      <SellerStorefrontContent />
+    </Suspense>
   );
 }
