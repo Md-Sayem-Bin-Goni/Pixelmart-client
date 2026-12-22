@@ -17,6 +17,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
+import { confirmOrderPayment } from "@/lib/order-payment";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -107,12 +108,16 @@ function CheckoutContent() {
   const [completedOrder, setCompletedOrder] = useState<OrderResponse | null>(
     null
   );
+  const [confirmationWarning, setConfirmationWarning] = useState<
+    string | null
+  >(null);
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
 
     setError(null);
+    setConfirmationWarning(null);
     setIsProcessing(true);
 
     try {
@@ -128,18 +133,50 @@ function CheckoutContent() {
         method: "POST",
         body: JSON.stringify({
           items: orderItems,
-          paymentMethod,
+          currency: "USD",
+          paymentGateway: paymentMethod,
         }),
       });
 
       const createdOrder = res.data;
-      setCompletedOrder(
-        createdOrder || {
-          _id: "confirmed",
-          totalAmount: subtotal,
-          paymentStatus: "paid",
+      if (!createdOrder?._id) {
+        throw new Error(
+          "The server did not return an order reference. Please try again."
+        );
+      }
+
+      let finalOrder: OrderResponse = createdOrder;
+
+      if (createdOrder.paymentStatus !== "paid") {
+        try {
+          const confirmation = await confirmOrderPayment(
+            createdOrder._id,
+            `SIM-${paymentMethod.toUpperCase()}-${Date.now()}`
+          );
+          const confirmed = confirmation.data;
+          finalOrder = {
+            ...createdOrder,
+            ...(confirmed ?? {}),
+            paymentStatus: confirmed?.paymentStatus || "paid",
+          };
+        } catch (confirmErr) {
+          setConfirmationWarning(
+            `Order ${
+              createdOrder.orderNumber || createdOrder._id
+            } was created, but payment confirmation failed: ${
+              confirmErr instanceof Error
+                ? confirmErr.message
+                : "unknown error"
+            }. Use Complete Payment from My Orders to finish payment.`
+          );
+          finalOrder = {
+            ...createdOrder,
+            paymentStatus: createdOrder.paymentStatus || "pending",
+          };
         }
-      );
+      }
+
+      setCompletedOrder(finalOrder);
       clearCart();
     } catch (err) {
       setError(
@@ -153,23 +190,54 @@ function CheckoutContent() {
   };
 
   if (completedOrder) {
+    const orderStatus = completedOrder.paymentStatus || "paid";
+    const isOrderPaid = orderStatus === "paid";
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         <Card className="p-8 text-center dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-            <CheckCircle2 className="h-7 w-7" />
+          <div
+            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border ${
+              isOrderPaid
+                ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                : "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+            }`}
+          >
+            {isOrderPaid ? (
+              <CheckCircle2 className="h-7 w-7" />
+            ) : (
+              <AlertCircle className="h-7 w-7" />
+            )}
           </div>
 
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Order Confirmed
+            {isOrderPaid ? "Order Confirmed" : "Order Created — Payment Pending"}
           </h1>
           <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-            Your payment via{" "}
-            <span className="font-semibold uppercase text-zinc-900 dark:text-zinc-100">
-              {paymentMethod}
-            </span>{" "}
-            has been processed. Your digital assets are now ready.
+            {isOrderPaid ? (
+              <>
+                Your payment via{" "}
+                <span className="font-semibold uppercase text-zinc-900 dark:text-zinc-100">
+                  {paymentMethod}
+                </span>{" "}
+                has been processed. Your digital assets are now ready.
+              </>
+            ) : (
+              <>
+                Your order was created, but the{" "}
+                <span className="font-semibold uppercase text-zinc-900 dark:text-zinc-100">
+                  {paymentMethod}
+                </span>{" "}
+                payment has not been confirmed yet.
+              </>
+            )}
           </p>
+
+          {confirmationWarning && (
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{confirmationWarning}</span>
+            </div>
+          )}
 
           <div className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-left text-sm dark:border-zinc-800 dark:bg-zinc-900/60">
             <div className="flex items-center justify-between py-1">
@@ -182,8 +250,8 @@ function CheckoutContent() {
             </div>
             <div className="flex items-center justify-between py-1">
               <span className="text-zinc-500 dark:text-zinc-400">Status</span>
-              <Badge variant="success">
-                {completedOrder.paymentStatus || "paid"}
+              <Badge variant={isOrderPaid ? "success" : "warning"}>
+                {orderStatus}
               </Badge>
             </div>
             <div className="flex items-center justify-between border-t border-zinc-200 pt-2.5 mt-2 dark:border-zinc-800">
@@ -199,7 +267,7 @@ function CheckoutContent() {
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/dashboard/orders">
               <Button className="w-full sm:w-auto">
-                View My Orders
+                {isOrderPaid ? "View My Orders" : "Complete Payment in My Orders"}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>

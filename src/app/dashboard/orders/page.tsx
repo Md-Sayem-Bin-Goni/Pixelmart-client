@@ -10,9 +10,18 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
+  CreditCard,
+  Receipt,
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { apiFetch, apiFetchWithFallback, isApiNotFoundError } from "@/lib/api-client";
+import {
+  apiFetch,
+  apiFetchWithFallback,
+  isApiNotFoundError,
+  isApiRouteNotFoundError,
+} from "@/lib/api-client";
+import { confirmOrderPayment } from "@/lib/order-payment";
+import { clientEnv } from "@/lib/env";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -75,14 +84,23 @@ export default function BuyerOrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [paymentFeedback, setPaymentFeedback] = useState<{
+    orderId: string;
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const didFetchOnMount = useRef(false);
 
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const fetchOrders = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const res = await apiFetchWithFallback<unknown>(ORDER_ENDPOINTS);
       setOrders(extractOrders(res.data));
+      if (silent) setError(null);
     } catch (err) {
       setError(
         isApiNotFoundError(err)
@@ -91,9 +109,9 @@ export default function BuyerOrdersPage() {
             ? err.message
             : "Could not load your orders."
       );
-      setOrders([]);
+      if (!silent) setOrders([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -103,6 +121,48 @@ export default function BuyerOrdersPage() {
     didFetchOnMount.current = true;
     void fetchOrders();
   }, [fetchOrders]);
+
+  const handleCompletePayment = async (orderId: string) => {
+    setPayingOrderId(orderId);
+    setPaymentFeedback(null);
+
+    try {
+      await confirmOrderPayment(
+        orderId,
+        `SIMULATED-${Date.now().toString(36).toUpperCase()}`
+      );
+      setOrders((prev) =>
+        prev.map((order) =>
+          order._id === orderId
+            ? {
+                ...order,
+                paymentStatus: "paid",
+                status:
+                  order.status === "pending" ? "completed" : order.status,
+              }
+            : order
+        )
+      );
+      setPaymentFeedback({
+        orderId,
+        type: "success",
+        message: "Payment confirmed. Your downloads are now unlocked.",
+      });
+      await fetchOrders(true);
+    } catch (err) {
+      setPaymentFeedback({
+        orderId,
+        type: "error",
+        message: isApiRouteNotFoundError(err)
+          ? "Payment confirmation endpoint is unavailable. Please try again later."
+          : err instanceof Error
+            ? err.message
+            : "Could not confirm payment. Please try again.",
+      });
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
 
   const handleDownload = async (orderId: string, productId: string) => {
     const key = `${orderId}:${productId}`;
@@ -116,7 +176,10 @@ export default function BuyerOrdersPage() {
       const url = res.data?.downloadUrl || res.data?.url;
 
       if (url) {
-        window.open(url, "_blank", "noopener,noreferrer");
+        const resolvedUrl = url.startsWith("/")
+          ? `${clientEnv.apiUrl}${url}`
+          : url;
+        window.open(resolvedUrl, "_blank", "noopener,noreferrer");
         setDownloadNotice("Download started in a new tab.");
       } else {
         setDownloadNotice(
@@ -209,6 +272,13 @@ export default function BuyerOrdersPage() {
         <div className="space-y-4">
           {orders.map((order) => {
             const isPaid = order.paymentStatus === "paid";
+            const isPending =
+              order.status === "pending" ||
+              order.paymentStatus === "pending";
+            const isConfirmingPayment = payingOrderId === order._id;
+            const orderFeedback =
+              paymentFeedback?.orderId === order._id ? paymentFeedback : null;
+            const orderHref = `/dashboard/orders/${order._id}`;
             const orderTotal =
               order.totalAmount ??
               order.subtotal ??
@@ -233,8 +303,11 @@ export default function BuyerOrdersPage() {
                 className="overflow-hidden dark:border-zinc-800 dark:bg-zinc-950"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 bg-zinc-50/70 px-5 py-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                  <Link
+                    href={orderHref}
+                    className="group flex flex-wrap items-center gap-3 text-xs"
+                  >
+                    <span className="font-mono font-semibold text-zinc-900 underline-offset-2 group-hover:text-[#4F46E5] group-hover:underline dark:text-zinc-100 dark:group-hover:text-indigo-400">
                       #{order.orderNumber || order._id.slice(-8).toUpperCase()}
                     </span>
                     {formattedDate && (
@@ -247,9 +320,9 @@ export default function BuyerOrdersPage() {
                         {paymentLabel}
                       </span>
                     )}
-                  </div>
+                  </Link>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <Badge variant={isPaid ? "success" : "warning"}>
                       {isPaid ? (
                         <CheckCircle2 className="mr-1 h-3 w-3" />
@@ -261,8 +334,45 @@ export default function BuyerOrdersPage() {
                     <span className="text-sm font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
                       ${Number(orderTotal || 0).toFixed(2)}
                     </span>
+                    {isPending && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        isLoading={isConfirmingPayment}
+                        onClick={() => void handleCompletePayment(order._id)}
+                      >
+                        {!isConfirmingPayment && (
+                          <CreditCard className="h-3.5 w-3.5" />
+                        )}
+                        Complete Payment
+                      </Button>
+                    )}
+                    <Link
+                      href={orderHref}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                    >
+                      <Receipt className="h-3.5 w-3.5" />
+                      Receipt
+                    </Link>
                   </div>
                 </div>
+
+                {orderFeedback && (
+                  <div
+                    className={`flex items-start gap-2 border-b px-5 py-2.5 text-xs ${
+                      orderFeedback.type === "success"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                        : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                    }`}
+                  >
+                    {orderFeedback.type === "success" ? (
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>{orderFeedback.message}</span>
+                  </div>
+                )}
 
                 <div className="divide-y divide-zinc-100 px-5 dark:divide-zinc-800/80">
                   {(order.items || []).map((item, idx) => {
