@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { ProductDetailsClient } from "@/components/products/ProductDetailsClient";
+import { ProductReviewsSection } from "@/components/products/ProductReviewsSection";
+import { clientEnv } from "@/lib/env";
+import type { Product } from "@/types";
 
 function ProductDetailsSkeleton() {
   return (
@@ -12,13 +15,48 @@ function ProductDetailsSkeleton() {
   );
 }
 
+async function fetchProduct(slug: string): Promise<Product | null> {
+  try {
+    const res = await fetch(
+      `${clientEnv.apiUrl}/api/products/${encodeURIComponent(slug)}`,
+      {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      }
+    );
+    if (!res.ok) return null;
+
+    const payload = (await res.json()) as { data?: Product } | null;
+    return payload?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function ProductDetailsLoader({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  return <ProductDetailsClient slug={slug} />;
+  const product = await fetchProduct(slug);
+  const productId = product?._id;
+  const hasValidProductId =
+    typeof productId === "string" && productId.trim().length > 0;
+
+  return (
+    <>
+      <ProductDetailsClient
+        slug={slug}
+        initialProduct={product ?? undefined}
+      />
+      {hasValidProductId && productId && (
+        <div className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+          <ProductReviewsSection productId={productId} />
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function ProductDetailsPage({
