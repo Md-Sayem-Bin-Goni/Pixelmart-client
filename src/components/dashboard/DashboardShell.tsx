@@ -49,8 +49,16 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   admin: [
     { label: "Admin Overview", href: "/dashboard/admin", icon: LayoutDashboard },
     { label: "User Management", icon: Users, comingSoon: true },
-    { label: "Seller Applications", icon: FileCheck, comingSoon: true },
-    { label: "Product Moderation", icon: ShieldCheck, comingSoon: true },
+    {
+      label: "Seller Applications",
+      href: "/dashboard/admin/seller-applications",
+      icon: FileCheck,
+    },
+    {
+      label: "Product Moderation",
+      href: "/dashboard/admin/products",
+      icon: ShieldCheck,
+    },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
 };
