@@ -3,352 +3,304 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Store,
-  Send,
-  CheckCircle2,
-  AlertCircle,
+  Users,
+  Package,
+  DollarSign,
+  Wallet,
+  ShieldCheck,
   Clock,
+  Store,
+  ShoppingBag,
   ArrowRight,
   RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { apiFetch } from "@/lib/api-client";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
-interface SellerApplicationRecord {
-  _id?: string;
-  storeName: string;
-  storeDescription: string;
-  portfolioUrl?: string;
-  specialty?: string;
-  status: "pending" | "approved" | "rejected";
-  reviewNote?: string;
-  createdAt?: string;
-  updatedAt?: string;
+interface AdminAnalyticsData {
+  totalUsers?: number;
+  usersCount?: number;
+  totalProducts?: number;
+  productsCount?: number;
+  approvedProducts?: number;
+  pendingProducts?: number;
+  pendingSellerApplications?: number;
+  pendingApplications?: number;
+  totalOrders?: number;
+  paidOrders?: number;
+  totalRevenue?: number;
+  grossRevenue?: number;
+  platformRevenue?: number;
+  platformFee?: number;
+  sellerPayouts?: number;
+  sellerPayoutTotal?: number;
+  users?: {
+    total?: number;
+    buyers?: number;
+    sellers?: number;
+    admins?: number;
+    blocked?: number;
+  };
+  products?: {
+    total?: number;
+    approved?: number;
+    pending?: number;
+    rejected?: number;
+  };
+  orders?: {
+    total?: number;
+    paid?: number;
+    grossRevenue?: number;
+    platformFee?: number;
+    sellerPayouts?: number;
+  };
+  sellerApplications?: {
+    pending?: number;
+    approved?: number;
+    rejected?: number;
+  };
 }
 
-export default function BecomeSellerPage() {
-  const [application, setApplication] = useState<SellerApplicationRecord | null>(
-    null
-  );
+export default function AdminOverviewPage() {
+  const [data, setData] = useState<AdminAnalyticsData>({});
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-
-  const [storeName, setStoreName] = useState("");
-  const [storeDescription, setStoreDescription] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-  const [specialty, setSpecialty] = useState("");
-
   const [error, setError] = useState<string | null>(null);
-  const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  const loadApplication = async () => {
+  const loadAnalytics = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<
-        SellerApplicationRecord | SellerApplicationRecord[] | null
-      >("/api/seller-applications/me");
-
-      const data = res.data;
-      const record = Array.isArray(data) ? data[0] ?? null : data ?? null;
-
-      setApplication(record);
-      if (record) {
-        setStoreName(record.storeName || "");
-        setStoreDescription(record.storeDescription || "");
-        setPortfolioUrl(record.portfolioUrl || "");
-        setSpecialty(record.specialty || "");
+      const res = await apiFetch<AdminAnalyticsData>("/api/analytics/admin");
+      if (res.data && typeof res.data === "object") {
+        setData(res.data);
+      } else {
+        setData({});
       }
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Could not check application status.";
-      if (!message.toLowerCase().includes("not found")) {
-        setError(message);
-      }
-      setApplication(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not load admin analytics."
+      );
+      setData({});
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    void loadApplication();
+    void loadAnalytics();
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccessNotice(null);
-
-    const trimmedName = storeName.trim();
-    const trimmedDesc = storeDescription.trim();
-    const trimmedPortfolio = portfolioUrl.trim();
-    const trimmedSpecialty = specialty.trim();
-
-    if (trimmedName.length < 2 || trimmedName.length > 80) {
-      setError("Store name must be between 2 and 80 characters.");
-      return;
-    }
-
-    if (trimmedDesc.length < 15 || trimmedDesc.length > 600) {
-      setError("Store description must be between 15 and 600 characters.");
-      return;
-    }
-
-    if (trimmedSpecialty.length > 100) {
-      setError("Specialty must be 100 characters or fewer.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await apiFetch<SellerApplicationRecord>(
-        "/api/seller-applications",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            storeName: trimmedName,
-            storeDescription: trimmedDesc,
-            portfolioUrl: trimmedPortfolio,
-            specialty: trimmedSpecialty,
-          }),
-        }
-      );
-
-      if (res.data) {
-        setApplication(res.data);
-      } else {
-        await loadApplication();
-      }
-      setSuccessNotice(
-        "Your seller application has been submitted for admin review."
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not submit seller application."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const canResubmit = !application || application.status === "rejected";
+  const totalRevenue = Number(
+    data.orders?.grossRevenue ?? data.totalRevenue ?? data.grossRevenue ?? 0
+  );
+  const platformFee = Number(
+    data.orders?.platformFee ?? data.platformRevenue ?? data.platformFee ?? 0
+  );
+  const sellerPayouts = Number(
+    data.orders?.sellerPayouts ??
+      data.sellerPayouts ??
+      data.sellerPayoutTotal ??
+      0
+  );
+  const totalUsers = Number(
+    data.users?.total ?? data.totalUsers ?? data.usersCount ?? 0
+  );
+  const totalProducts = Number(
+    data.products?.total ?? data.totalProducts ?? data.productsCount ?? 0
+  );
+  const pendingProducts = Number(
+    data.products?.pending ?? data.pendingProducts ?? 0
+  );
+  const pendingApps = Number(
+    data.sellerApplications?.pending ??
+      data.pendingSellerApplications ??
+      data.pendingApplications ??
+      0
+  );
+  const paidOrders = Number(
+    data.orders?.paid ?? data.paidOrders ?? data.orders?.total ?? data.totalOrders ?? 0
+  );
 
   return (
     <DashboardShell
-      allowedRoles={["buyer", "seller", "admin"]}
-      title="Become a Seller"
-      subtitle="Apply to open your PixelMart storefront and publish digital assets."
+      allowedRoles={["admin"]}
+      title="Admin Console"
+      subtitle="Platform-wide revenue, moderation queues, and user oversight."
     >
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <Link
-          href="/dashboard/seller"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4F46E5] hover:underline dark:text-indigo-400"
-        >
-          Go to Seller Studio
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <span>Live platform telemetry from /api/analytics/admin</span>
+        </div>
 
         <Button
           variant="outline"
           size="sm"
-          onClick={() => void loadApplication()}
+          onClick={() => void loadAnalytics()}
           disabled={loading}
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
           />
-          Refresh Status
+          Refresh
         </Button>
       </div>
 
       {error && (
-        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        <Card className="mb-6 flex items-center gap-2.5 border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
-        </div>
+        </Card>
       )}
 
-      {successNotice && (
-        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{successNotice}</span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="h-64 animate-pulse rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900" />
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Current Status Card */}
-          <div className="space-y-6 lg:col-span-5">
-            <Card className="p-6 dark:border-zinc-800 dark:bg-zinc-950">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Store className="h-4 w-4 text-[#4F46E5] dark:text-indigo-400" />
-                  <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                    Application Status
-                  </h2>
-                </div>
-                {application && (
-                  <Badge
-                    variant={
-                      application.status === "approved"
-                        ? "success"
-                        : application.status === "rejected"
-                        ? "danger"
-                        : "warning"
-                    }
-                  >
-                    {application.status}
-                  </Badge>
-                )}
-              </div>
-
-              {!application ? (
-                <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                  You have not submitted a seller application yet. Complete the
-                  form to request creator access.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-3 text-sm">
-                  <div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Storefront
-                    </p>
-                    <p className="font-semibold text-zinc-950 dark:text-zinc-50">
-                      {application.storeName}
-                    </p>
-                  </div>
-
-                  {application.specialty && (
-                    <div>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Specialty
-                      </p>
-                      <p className="text-zinc-800 dark:text-zinc-200">
-                        {application.specialty}
-                      </p>
-                    </div>
-                  )}
-
-                  {application.reviewNote && (
-                    <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                      <span className="font-semibold">Admin Note: </span>
-                      {application.reviewNote}
-                    </div>
-                  )}
-
-                  {application.status === "pending" && (
-                    <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-                      <Clock className="h-4 w-4 shrink-0" />
-                      <span>
-                        Under review. You will gain Seller Studio access once
-                        approved.
-                      </span>
-                    </div>
-                  )}
-
-                  {application.status === "approved" && (
-                    <div className="pt-1">
-                      <Link href="/dashboard/seller">
-                        <Button size="sm" className="w-full">
-                          Open Seller Studio
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-            </Card>
+      {/* Primary KPIs */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Gross Marketplace Volume</span>
+            <DollarSign className="h-4 w-4 text-[#4F46E5] dark:text-indigo-400" />
           </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : `$${totalRevenue.toFixed(2)}`}
+          </p>
+        </Card>
 
-          {/* Application Form */}
-          <div className="lg:col-span-7">
-            <Card className="p-6 dark:border-zinc-800 dark:bg-zinc-950">
-              <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                {application?.status === "rejected"
-                  ? "Resubmit Seller Application"
-                  : "Storefront Application"}
-              </h2>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Share your studio name, portfolio link, and what kind of
-                digital assets you plan to sell.
-              </p>
-
-              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <Input
-                  id="store-name"
-                  label="Store Name"
-                  required
-                  value={storeName}
-                  onChange={(e) => setStoreName(e.target.value)}
-                  placeholder="e.g., Studio Sayem UI"
-                  disabled={!canResubmit || submitting}
-                />
-
-                <Input
-                  id="store-specialty"
-                  label="Specialty (Optional)"
-                  value={specialty}
-                  onChange={(e) => setSpecialty(e.target.value)}
-                  placeholder="e.g., Figma Design Systems, Next.js Templates"
-                  disabled={!canResubmit || submitting}
-                />
-
-                <Input
-                  id="store-portfolio"
-                  label="Portfolio URL (Optional)"
-                  type="url"
-                  value={portfolioUrl}
-                  onChange={(e) => setPortfolioUrl(e.target.value)}
-                  placeholder="https://dribbble.com/yourhandle"
-                  disabled={!canResubmit || submitting}
-                />
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="store-desc"
-                    className="block text-sm font-medium text-zinc-900 dark:text-zinc-200"
-                  >
-                    Store Description
-                  </label>
-                  <textarea
-                    id="store-desc"
-                    rows={4}
-                    required
-                    value={storeDescription}
-                    onChange={(e) => setStoreDescription(e.target.value)}
-                    placeholder="Describe your experience, asset quality standards, and update cadence (15–600 characters)..."
-                    disabled={!canResubmit || submitting}
-                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#4F46E5] focus:outline-none disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-                  />
-                </div>
-
-                {canResubmit && (
-                  <Button
-                    type="submit"
-                    isLoading={submitting}
-                    className="w-full sm:w-auto"
-                  >
-                    <Send className="h-4 w-4" />
-                    {application?.status === "rejected"
-                      ? "Resubmit Application"
-                      : "Submit Application"}
-                  </Button>
-                )}
-              </form>
-            </Card>
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Platform Revenue (10%)</span>
+            <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-        </div>
-      )}
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : `$${platformFee.toFixed(2)}`}
+          </p>
+        </Card>
+
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Seller Payouts (90%)</span>
+            <ShoppingBag className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : `$${sellerPayouts.toFixed(2)}`}
+          </p>
+        </Card>
+
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Paid Orders</span>
+            <Package className="h-4 w-4 text-zinc-500" />
+          </div>
+          <p className="mt-2.5 text-2xl font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : paidOrders}
+          </p>
+        </Card>
+      </div>
+
+      {/* Secondary Stats */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Total Users</span>
+            <Users className="h-4 w-4 text-zinc-500" />
+          </div>
+          <p className="mt-2 text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : totalUsers}
+          </p>
+        </Card>
+
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Total Assets</span>
+            <Package className="h-4 w-4 text-zinc-500" />
+          </div>
+          <p className="mt-2 text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {loading ? "..." : totalProducts}
+          </p>
+        </Card>
+
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Pending Assets</span>
+            <Clock className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-2 text-xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+            {loading ? "..." : pendingProducts}
+          </p>
+        </Card>
+
+        <Card className="p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span>Pending Seller Apps</span>
+            <Store className="h-4 w-4 text-[#4F46E5] dark:text-indigo-400" />
+          </div>
+          <p className="mt-2 text-xl font-semibold tabular-nums text-[#4F46E5] dark:text-indigo-400">
+            {loading ? "..." : pendingApps}
+          </p>
+        </Card>
+      </div>
+
+      {/* Action Shortcuts */}
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <Card className="flex flex-col justify-between p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              Product Moderation
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Approve, reject with feedback, or archive submitted digital
+              assets.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/admin/products"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline dark:text-indigo-400"
+          >
+            Open moderation queue
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </Card>
+
+        <Card className="flex flex-col justify-between p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              Seller Applications
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Review creator storefronts and grant seller privileges.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/admin/seller-applications"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline dark:text-indigo-400"
+          >
+            Review applications
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </Card>
+
+        <Card className="flex flex-col justify-between p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              User Management
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Search accounts, update roles, and block or unblock access.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/admin/users"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline dark:text-indigo-400"
+          >
+            Manage users
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </Card>
+      </div>
     </DashboardShell>
   );
 }
