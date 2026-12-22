@@ -17,6 +17,7 @@ interface AuthContextValue {
   accountError: string | null;
   refreshSession: () => Promise<void>;
   clearUser: () => void;
+  signOut: () => Promise<void>;
 }
 
 const DEFAULT_BLOCKED_MESSAGE =
@@ -107,6 +108,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccountError(null);
   };
 
+  const signOut = async () => {
+    await apiFetch("/api/auth/sign-out", { method: "POST" });
+    clearUser();
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -116,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         accountError,
         refreshSession,
         clearUser,
+        signOut,
       }}
     >
       {children}
