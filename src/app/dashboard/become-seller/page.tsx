@@ -76,7 +76,41 @@ export default function BecomeSellerPage() {
   };
 
   useEffect(() => {
-    void loadApplication();
+    let active = true;
+    apiFetch<SellerApplicationRecord | SellerApplicationRecord[] | null>(
+      "/api/seller-applications/me"
+    )
+      .then((res) => {
+        if (!active) return;
+        const data = res.data;
+        const record = Array.isArray(data) ? data[0] ?? null : data ?? null;
+        setApplication(record);
+        if (record) {
+          setStoreName(record.storeName || "");
+          setStoreDescription(record.storeDescription || "");
+          setPortfolioUrl(record.portfolioUrl || "");
+          setSpecialty(record.specialty || "");
+        }
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Could not check application status.";
+        if (!message.toLowerCase().includes("not found")) {
+          setError(message);
+        }
+        setApplication(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

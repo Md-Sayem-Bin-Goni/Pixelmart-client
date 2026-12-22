@@ -202,22 +202,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // invocation can never write an empty cart back over stored data.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const stored = readStoredCart();
-    itemsRef.current = stored;
-    setItems(stored);
-    hydratedRef.current = true;
+    const id = window.setTimeout(() => {
+      const stored = readStoredCart();
+      itemsRef.current = stored;
+      setItems(stored);
+      hydratedRef.current = true;
 
-    if (stored.length > 0) {
-      // Rewrites deduplicated/normalized data and drops legacy/duplicate keys.
-      persistCartItems(stored);
-    } else {
-      try {
-        removeLegacyCartKeys();
-        window.localStorage.removeItem(CART_STORAGE_KEY);
-      } catch {
-        // ignore storage access errors
+      if (stored.length > 0) {
+        // Rewrites deduplicated/normalized data and drops legacy/duplicate keys.
+        persistCartItems(stored);
+      } else {
+        try {
+          removeLegacyCartKeys();
+          window.localStorage.removeItem(CART_STORAGE_KEY);
+        } catch {
+          // ignore storage access errors
+        }
       }
-    }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {

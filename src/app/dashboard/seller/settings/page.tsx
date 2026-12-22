@@ -46,27 +46,30 @@ export default function SellerSettingsPage() {
   } | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<SellerSettingsState>;
+    const id = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<SellerSettingsState>;
+          setForm((prev) => ({
+            ...prev,
+            ...parsed,
+            storeName: parsed.storeName || user?.name || "",
+          }));
+          return;
+        }
+      } catch {
+        // ignore storage errors
+      }
+
+      if (user?.name) {
         setForm((prev) => ({
           ...prev,
-          ...parsed,
-          storeName: parsed.storeName || user?.name || "",
+          storeName: prev.storeName || user.name,
         }));
-        return;
       }
-    } catch {
-      // ignore storage errors
-    }
-
-    if (user?.name) {
-      setForm((prev) => ({
-        ...prev,
-        storeName: prev.storeName || user.name,
-      }));
-    }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [user]);
 
   const handleChange = <K extends keyof SellerSettingsState>(

@@ -102,7 +102,10 @@ export default function SellerOverviewPage() {
   };
 
   useEffect(() => {
-    void loadSellerData();
+    const id = window.setTimeout(() => {
+      void loadSellerData();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const grossRevenue = Number(stats.grossRevenue ?? 0);

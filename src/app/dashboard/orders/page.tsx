@@ -26,6 +26,10 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
+function makeSimulatedTransactionId(): string {
+  return `SIMULATED-${Date.now().toString(36).toUpperCase()}`;
+}
+
 interface OrderItem {
   productId: string;
   name?: string;
@@ -129,7 +133,7 @@ export default function BuyerOrdersPage() {
     try {
       await confirmOrderPayment(
         orderId,
-        `SIMULATED-${Date.now().toString(36).toUpperCase()}`
+        makeSimulatedTransactionId()
       );
       setOrders((prev) =>
         prev.map((order) =>

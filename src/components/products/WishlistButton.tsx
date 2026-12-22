@@ -51,11 +51,12 @@ export function WishlistButton({
   };
 
   useEffect(() => {
-    syncState();
+    const id = window.setTimeout(() => syncState(), 0);
     const onUpdate = () => syncState();
     window.addEventListener("pixelmart:wishlist-updated", onUpdate);
     window.addEventListener("storage", onUpdate);
     return () => {
+      window.clearTimeout(id);
       window.removeEventListener("pixelmart:wishlist-updated", onUpdate);
       window.removeEventListener("storage", onUpdate);
     };

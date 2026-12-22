@@ -95,21 +95,24 @@ function ExploreContent() {
 
   // Sync URL params when navigating from Navbar or Home
   useEffect(() => {
-    const s = searchParams.get("search") || "";
-    const c = searchParams.get("category") || "";
-    const f = searchParams.get("fileType") || "";
-    const min = searchParams.get("minPrice") || "";
-    const max = searchParams.get("maxPrice") || "";
-    const srt = searchParams.get("sort") || "newest";
-    const p = Number(searchParams.get("page")) || 1;
+    const id = window.setTimeout(() => {
+      const s = searchParams.get("search") || "";
+      const c = searchParams.get("category") || "";
+      const f = searchParams.get("fileType") || "";
+      const min = searchParams.get("minPrice") || "";
+      const max = searchParams.get("maxPrice") || "";
+      const srt = searchParams.get("sort") || "newest";
+      const p = Number(searchParams.get("page")) || 1;
 
-    setSearchInput(s);
-    setCategory(c);
-    setFileType(f);
-    setMinPrice(min);
-    setMaxPrice(max);
-    setSort(srt);
-    setPage(p);
+      setSearchInput(s);
+      setCategory(c);
+      setFileType(f);
+      setMinPrice(min);
+      setMaxPrice(max);
+      setSort(srt);
+      setPage(p);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [searchParams]);
 
   // Fetch products whenever URL searchParams change

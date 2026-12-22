@@ -85,7 +85,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    void refreshSession();
+    const id = window.setTimeout(() => {
+      void refreshSession();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {

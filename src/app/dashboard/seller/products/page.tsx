@@ -71,7 +71,10 @@ export default function SellerProductsPage() {
   };
 
   useEffect(() => {
-    void loadProducts();
+    const id = window.setTimeout(() => {
+      void loadProducts();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -264,6 +267,7 @@ export default function SellerProductsPage() {
                 className="flex flex-col gap-4 p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 items-center gap-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
                   <img
                     src={product.thumbnailUrl}
                     alt={product.name}

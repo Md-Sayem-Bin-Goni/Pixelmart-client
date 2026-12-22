@@ -91,7 +91,36 @@ export default function AdminSellerApplicationsPage() {
   };
 
   useEffect(() => {
-    void loadApplications(statusFilter);
+    let active = true;
+    const url =
+      statusFilter === "all"
+        ? "/api/seller-applications/admin/all"
+        : `/api/seller-applications/admin/all?status=${encodeURIComponent(
+            statusFilter
+          )}`;
+
+    apiFetch<SellerApplicationAdminRecord[]>(url)
+      .then((res) => {
+        if (!active) return;
+        setApplications(Array.isArray(res.data) ? res.data : []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load seller applications."
+        );
+        setApplications([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [statusFilter]);
 
   const filteredApplications = useMemo(() => {

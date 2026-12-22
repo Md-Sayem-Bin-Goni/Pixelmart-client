@@ -69,7 +69,10 @@ export default function SellerPayoutsPage() {
   };
 
   useEffect(() => {
-    void loadPayouts();
+    const id = window.setTimeout(() => {
+      void loadPayouts();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const summary = useMemo(() => {

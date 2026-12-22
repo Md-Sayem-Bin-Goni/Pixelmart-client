@@ -88,7 +88,10 @@ function SellerStorefrontContent() {
   };
 
   useEffect(() => {
-    void loadStorefront();
+    const id = window.setTimeout(() => {
+      void loadStorefront();
+    }, 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sellerKey]);
 
@@ -207,6 +210,7 @@ function SellerStorefrontContent() {
               >
                 <div>
                   <Link href={`/products/${product.slug || product._id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
                     <img
                       src={product.thumbnailUrl}
                       alt={product.name}

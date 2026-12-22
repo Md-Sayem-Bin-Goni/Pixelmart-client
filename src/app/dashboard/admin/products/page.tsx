@@ -73,7 +73,34 @@ export default function AdminProductsModerationPage() {
   };
 
   useEffect(() => {
-    void loadProducts(statusFilter);
+    let active = true;
+    const query =
+      statusFilter === "all"
+        ? "/api/products/admin/all"
+        : `/api/products/admin/all?status=${encodeURIComponent(statusFilter)}`;
+
+    apiFetch<AdminProductRecord[]>(query)
+      .then((res) => {
+        if (!active) return;
+        setProducts(Array.isArray(res.data) ? res.data : []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load products for moderation."
+        );
+        setProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [statusFilter]);
 
   const filteredProducts = useMemo(() => {
@@ -347,6 +374,7 @@ export default function AdminProductsModerationPage() {
                 className="flex flex-col gap-4 p-4 dark:border-zinc-800 dark:bg-zinc-950 lg:flex-row lg:items-center lg:justify-between"
               >
                 <div className="flex min-w-0 items-start gap-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
                   <img
                     src={product.thumbnailUrl}
                     alt={product.name}

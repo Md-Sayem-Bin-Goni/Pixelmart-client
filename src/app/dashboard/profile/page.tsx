@@ -120,6 +120,7 @@ export default function ProfileSettingsPage() {
               <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-5">
                 <div className="-mt-10 shrink-0 sm:-mt-12">
                   {user?.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- dynamic user avatar URL
                     <img
                       src={user.image}
                       alt={user.name || "Profile avatar"}

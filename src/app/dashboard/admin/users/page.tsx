@@ -97,7 +97,10 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
-    void loadUsers();
+    const id = window.setTimeout(() => {
+      void loadUsers();
+    }, 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleFilter]);
 

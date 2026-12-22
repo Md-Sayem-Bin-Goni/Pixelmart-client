@@ -167,7 +167,10 @@ function OrderReceiptContent() {
   };
 
   useEffect(() => {
-    void loadOrder();
+    const id = window.setTimeout(() => {
+      void loadOrder();
+    }, 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId]);
 

@@ -61,7 +61,10 @@ export default function SecurityPage() {
   }, []);
 
   useEffect(() => {
-    void loadSession();
+    const id = window.setTimeout(() => {
+      void loadSession();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadSession]);
 
   const handleSignOut = async () => {

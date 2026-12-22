@@ -109,7 +109,10 @@ export function ProductReviewsSection({
   }, [productId]);
 
   useEffect(() => {
-    void loadReviews();
+    const id = window.setTimeout(() => {
+      void loadReviews();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadReviews]);
 
   const stats = useMemo(() => {

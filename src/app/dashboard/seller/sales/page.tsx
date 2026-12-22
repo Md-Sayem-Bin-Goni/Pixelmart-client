@@ -100,7 +100,10 @@ export default function SellerSalesPage() {
   };
 
   useEffect(() => {
-    void loadSales();
+    const id = window.setTimeout(() => {
+      void loadSales();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const filteredSales = useMemo(() => {

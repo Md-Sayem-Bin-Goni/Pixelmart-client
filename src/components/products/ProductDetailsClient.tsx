@@ -52,11 +52,13 @@ export function ProductDetailsClient({
   useEffect(() => {
     if (!slug) return;
     if (initialProduct) {
-      setProduct(initialProduct);
-      setActiveImage(initialProduct.thumbnailUrl);
-      setLoading(false);
-      setError(null);
-      return;
+      const id = window.setTimeout(() => {
+        setProduct(initialProduct);
+        setActiveImage(initialProduct.thumbnailUrl);
+        setLoading(false);
+        setError(null);
+      }, 0);
+      return () => window.clearTimeout(id);
     }
     let active = true;
 
@@ -172,6 +174,7 @@ export function ProductDetailsClient({
         {/* Left: Gallery & Description */}
         <div className="space-y-6 lg:col-span-7">
           <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+            {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external gallery URL */}
             <img
               src={activeImage || product.thumbnailUrl}
               alt={product.name}
@@ -192,6 +195,7 @@ export function ProductDetailsClient({
                       : "border-zinc-200 opacity-75 hover:opacity-100 dark:border-zinc-800"
                   }`}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external gallery URL */}
                   <img
                     src={imgUrl}
                     alt={`${product.name} preview ${idx + 1}`}

@@ -95,6 +95,7 @@ export default function CartPage() {
                   href={`/products/${item.slug || item.productId}`}
                   className="h-24 w-full shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 sm:w-32"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
                   <img
                     src={item.thumbnailUrl}
                     alt={item.name}

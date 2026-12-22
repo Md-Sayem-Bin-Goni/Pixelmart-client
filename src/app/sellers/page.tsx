@@ -57,7 +57,10 @@ export default function SellersDirectoryPage() {
   };
 
   useEffect(() => {
-    void loadCreators();
+    const id = window.setTimeout(() => {
+      void loadCreators();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const creators = useMemo<CreatorSummary[]>(() => {
@@ -206,6 +209,7 @@ export default function SellersDirectoryPage() {
                 {creator.sampleThumbnails.length > 0 && (
                   <div className="mt-4 grid grid-cols-3 gap-2">
                     {creator.sampleThumbnails.map((thumb, idx) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL
                       <img
                         key={`${creator.key}-${idx}`}
                         src={thumb}

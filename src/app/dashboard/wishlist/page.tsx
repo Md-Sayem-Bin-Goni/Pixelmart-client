@@ -88,7 +88,10 @@ export default function DashboardWishlistPage() {
   };
 
   useEffect(() => {
-    void loadWishlist();
+    const id = window.setTimeout(() => {
+      void loadWishlist();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const handleRemove = (idOrSlug: string) => {
@@ -185,6 +188,7 @@ export default function DashboardWishlistPage() {
               >
                 <div>
                   <Link href={`/products/${product.slug || product._id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
                     <img
                       src={product.thumbnailUrl}
                       alt={product.name}

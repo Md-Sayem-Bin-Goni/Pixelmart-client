@@ -33,6 +33,7 @@ export function ProductCard({ product }: ProductCardProps) {
         href={`/products/${product.slug || product._id}`}
         className="relative block aspect-[4/3] overflow-hidden border-b border-zinc-100 bg-zinc-100 dark:border-zinc-800/80 dark:bg-zinc-900"
       >
+        {/* eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL */}
         <img
           src={product.thumbnailUrl}
           alt={product.name}

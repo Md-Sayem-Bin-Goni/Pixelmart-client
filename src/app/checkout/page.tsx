@@ -419,6 +419,7 @@ function CheckoutContent() {
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {f.thumbnailUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- dynamic external thumbnail URL
                         <img
                           src={f.thumbnailUrl}
                           alt={f.name}
