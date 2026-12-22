@@ -15,7 +15,7 @@ import {
   AlertCircle,
   MessageSquarePlus,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, apiFetchWithFallback, isApiRouteNotFoundError } from "@/lib/api-client";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { Product } from "@/types";
@@ -28,6 +28,7 @@ interface ReviewItem {
   rating: number;
   comment: string;
   createdAt: string;
+  userName?: string;
   userId?:
     | {
         _id?: string;
@@ -35,6 +36,45 @@ interface ReviewItem {
         image?: string;
       }
     | string;
+}
+
+function getReviewEndpoints(productId: string): string[] {
+  const id = encodeURIComponent(productId);
+  return [
+    `/api/reviews/${id}`,
+    `/api/reviews/product/${id}`,
+    `/api/products/${id}/reviews`,
+    `/api/reviews?productId=${id}`,
+  ];
+}
+
+function getReviewSubmitEndpoints(productId: string): string[] {
+  const id = encodeURIComponent(productId);
+  return [`/api/reviews/${id}`, `/api/reviews/product/${id}`, "/api/reviews"];
+}
+
+function extractReviews(payload: unknown): ReviewItem[] {
+  if (Array.isArray(payload)) return payload as ReviewItem[];
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    for (const key of ["reviews", "items", "results"]) {
+      if (Array.isArray(record[key])) return record[key] as ReviewItem[];
+    }
+  }
+  return [];
+}
+
+async function fetchProductReviews(
+  productId: string
+): Promise<ReviewItem[] | null> {
+  try {
+    const res = await apiFetchWithFallback<unknown>(
+      getReviewEndpoints(productId)
+    );
+    return extractReviews(res.data);
+  } catch {
+    return null;
+  }
 }
 
 export function ProductDetailsClient({ slug }: { slug: string }) {
@@ -88,15 +128,9 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
         setProduct(prod);
         setActiveImage(prod.thumbnailUrl);
 
-        try {
-          const revRes = await apiFetch<ReviewItem[]>(
-            `/api/reviews/product/${prod._id}`
-          );
-          if (active && Array.isArray(revRes.data)) {
-            setReviews(revRes.data);
-          }
-        } catch {
-          if (active) setReviews([]);
+        const reviewData = await fetchProductReviews(prod._id);
+        if (active && reviewData) {
+          setReviews(reviewData);
         }
       } catch (err) {
         if (!active) return;
@@ -148,14 +182,18 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
     setSubmittingReview(true);
 
     try {
-      await apiFetch("/api/reviews", {
-        method: "POST",
-        body: JSON.stringify({
-          productId: product._id,
-          rating,
-          comment: comment.trim(),
-        }),
-      });
+      await apiFetchWithFallback(
+        getReviewSubmitEndpoints(product._id),
+        {
+          method: "POST",
+          body: JSON.stringify({
+            productId: product._id,
+            rating,
+            comment: comment.trim(),
+          }),
+        },
+        isApiRouteNotFoundError
+      );
 
       setComment("");
       setRating(5);
@@ -164,11 +202,9 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
         message: "Review submitted. Thank you for your feedback!",
       });
 
-      const revRes = await apiFetch<ReviewItem[]>(
-        `/api/reviews/product/${product._id}`
-      );
-      if (Array.isArray(revRes.data)) {
-        setReviews(revRes.data);
+      const nextReviews = await fetchProductReviews(product._id);
+      if (nextReviews) {
+        setReviews(nextReviews);
       }
     } catch (err) {
       setReviewFeedback({
@@ -391,9 +427,10 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
             <div className="space-y-3">
               {reviews.map((rev) => {
                 const authorName =
-                  typeof rev.userId === "object" && rev.userId?.name
+                  rev.userName ||
+                  (typeof rev.userId === "object" && rev.userId?.name
                     ? rev.userId.name
-                    : "Verified Buyer";
+                    : "Verified Buyer");
                 return (
                   <Card
                     key={rev._id}

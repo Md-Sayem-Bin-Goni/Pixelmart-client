@@ -11,8 +11,16 @@ export class ApiClientError extends Error {
   }
 }
 
-interface RequestOptions extends RequestInit {
+export interface RequestOptions extends RequestInit {
   query?: Record<string, string | number | undefined>;
+}
+
+export function isApiNotFoundError(error: unknown): error is ApiClientError {
+  return error instanceof ApiClientError && error.statusCode === 404;
+}
+
+export function isApiRouteNotFoundError(error: unknown): boolean {
+  return isApiNotFoundError(error) && /route not found/i.test(error.message);
 }
 
 export async function apiFetch<T>(
@@ -52,4 +60,32 @@ export async function apiFetch<T>(
   }
 
   return payload as ApiResponse<T>;
+}
+
+/**
+ * Tries each endpoint in order, moving to the next only when the current
+ * request returns 404. Credentials and other request options are passed
+ * through to apiFetch unchanged.
+ */
+export async function apiFetchWithFallback<T>(
+  endpoints: string[],
+  options: RequestOptions = {},
+  shouldFallback: (error: unknown) => boolean = isApiNotFoundError
+): Promise<ApiResponse<T>> {
+  let lastError: unknown;
+
+  for (const endpoint of endpoints) {
+    try {
+      return await apiFetch<T>(endpoint, options);
+    } catch (error) {
+      lastError = error;
+      if (!shouldFallback(error)) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("No API endpoint was available for this request.");
 }
