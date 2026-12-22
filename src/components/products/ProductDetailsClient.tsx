@@ -16,7 +16,7 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { apiFetch, apiFetchWithFallback, isApiRouteNotFoundError } from "@/lib/api-client";
-import { useCart } from "@/context/CartContext";
+import { getItemKey, useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { Product } from "@/types";
 import { Badge } from "@/components/ui/Badge";
@@ -81,7 +81,7 @@ async function fetchProductReviews(
 export function ProductDetailsClient({ slug }: { slug: string }) {
   const router = useRouter();
 
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const { user } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -89,7 +89,6 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
   const [activeImage, setActiveImage] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [addedNotice, setAddedNotice] = useState(false);
 
   // Review form state
   const [rating, setRating] = useState<number>(5);
@@ -162,11 +161,13 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
       : product.price
     : 0;
 
+  const isInCart = product
+    ? items.some((item) => getItemKey(item) === getItemKey(product))
+    : false;
+
   const handleAddToCart = () => {
     if (!product) return;
     addItem(product, 1);
-    setAddedNotice(true);
-    setTimeout(() => setAddedNotice(false), 2000);
   };
 
   const handleBuyNow = () => {
@@ -382,8 +383,12 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
                   onClick={handleAddToCart}
                   className="flex-1"
                 >
-                  <ShoppingBag className="h-4 w-4" />
-                  {addedNotice ? "Added to Cart" : "Add to Cart"}
+                  {isInCart ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <ShoppingBag className="h-4 w-4" />
+                  )}
+                  {isInCart ? "In Cart" : "Add to Cart"}
                 </Button>
                 <WishlistButton productId={product._id} slug={product.slug} />
               </div>

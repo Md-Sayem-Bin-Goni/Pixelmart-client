@@ -11,9 +11,11 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Heart,
   X,
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 import { UserProfile, UserRole } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -21,7 +23,6 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogoMark } from "./LogoMark";
 
 interface NavbarProps {
-  cartCount?: number;
   user?: UserProfile | null;
   userRole?: UserRole | null;
   onClearUser?: () => void;
@@ -43,13 +44,13 @@ function getInitials(name?: string | null) {
 }
 
 export function Navbar({
-  cartCount = 0,
   user = null,
   userRole = null,
   onClearUser,
 }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { itemCount } = useCart();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -227,20 +228,16 @@ export function Navbar({
           <Link
             href="/cart"
             onClick={() => setDropdownOpen(false)}
-            aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ""}`}
+            aria-label={`Shopping cart${itemCount > 0 ? `, ${itemCount} items` : ""}`}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-[13px] font-medium text-[#09090B] transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#121215] dark:text-[#F4F4F5] dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
           >
             <ShoppingBag className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
             <span className="hidden sm:inline">Cart</span>
-            <span
-              className={`inline-flex min-w-[18px] items-center justify-center rounded px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums ${
-                cartCount > 0
-                  ? "bg-[#4F46E5] text-white"
-                  : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-              }`}
-            >
-              {cartCount}
-            </span>
+            {itemCount > 0 && (
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded bg-[#4F46E5] px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-white">
+                {itemCount}
+              </span>
+            )}
           </Link>
 
           {/* Divider */}
@@ -324,6 +321,15 @@ export function Navbar({
                     >
                       <LayoutDashboard className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                       My Dashboard
+                    </Link>
+                    <Link
+                      href="/dashboard/wishlist"
+                      role="menuitem"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-[#09090B] dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-[#F4F4F5]"
+                    >
+                      <Heart className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                      Saved Assets
                     </Link>
                     <Link
                       href="/dashboard/profile"
@@ -439,6 +445,15 @@ export function Navbar({
                   <Button variant="outline" className="w-full justify-start">
                     <LayoutDashboard className="h-4 w-4" />
                     My Dashboard
+                  </Button>
+                </Link>
+                <Link
+                  href="/dashboard/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Button variant="outline" className="w-full justify-start">
+                    <Heart className="h-4 w-4" />
+                    Saved Assets
                   </Button>
                 </Link>
                 <Link

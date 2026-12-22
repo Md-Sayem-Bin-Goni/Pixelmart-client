@@ -18,6 +18,7 @@ import {
   Menu,
   X,
   LogOut,
+  Heart,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { signOut } from "@/lib/auth-client";
@@ -34,6 +35,7 @@ interface NavItem {
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   buyer: [
     { label: "My Orders & Downloads", href: "/dashboard/orders", icon: ShoppingBag },
+    { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Become a Seller", href: "/dashboard/become-seller", icon: Store },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
@@ -43,6 +45,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { label: "Add New Product", href: "/dashboard/seller/products/new", icon: PlusCircle },
     { label: "Sales & Earnings", href: "/dashboard/seller/sales", icon: DollarSign },
     { label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
+    { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
   admin: [
@@ -62,6 +65,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
       href: "/dashboard/admin/products",
       icon: ShieldCheck,
     },
+    { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
 };

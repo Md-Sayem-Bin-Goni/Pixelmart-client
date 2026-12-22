@@ -11,7 +11,7 @@ import {
   Trash2,
   ShieldCheck,
 } from "lucide-react";
-import { useCart } from "@/context/CartContext";
+import { getItemKey, useCart } from "@/context/CartContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -82,12 +82,13 @@ export default function CartPage() {
         {/* Cart Items */}
         <div className="space-y-3 lg:col-span-8">
           {items.map((item) => {
+            const itemKey = getItemKey(item);
             const unitPrice = item.unitPrice;
             const lineTotal = unitPrice * item.quantity;
 
             return (
               <Card
-                key={item.productId}
+                key={itemKey}
                 className="flex flex-col gap-4 p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:flex-row sm:items-center"
               >
                 <Link
@@ -135,7 +136,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateQuantity(item.productId, item.quantity - 1)
+                          updateQuantity(itemKey, item.quantity - 1)
                         }
                         aria-label="Decrease quantity"
                         className="flex h-8 w-8 items-center justify-center text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
@@ -148,7 +149,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateQuantity(item.productId, item.quantity + 1)
+                          updateQuantity(itemKey, item.quantity + 1)
                         }
                         aria-label="Increase quantity"
                         className="flex h-8 w-8 items-center justify-center text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
@@ -159,7 +160,7 @@ export default function CartPage() {
 
                     <button
                       type="button"
-                      onClick={() => removeItem(item.productId)}
+                      onClick={() => removeItem(itemKey)}
                       aria-label={`Remove ${item.name}`}
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-zinc-800 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                     >

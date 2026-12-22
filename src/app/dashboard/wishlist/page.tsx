@@ -9,10 +9,11 @@ import {
   RefreshCw,
   ExternalLink,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { apiFetch } from "@/lib/api-client";
-import { useCart } from "@/context/CartContext";
+import { getItemKey, useCart } from "@/context/CartContext";
 import { Product } from "@/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -44,7 +45,7 @@ function writeWishlistIds(ids: string[]) {
 }
 
 export default function DashboardWishlistPage() {
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,6 +175,9 @@ export default function DashboardWishlistPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {
             const effectivePrice = product.discountPrice ?? product.price;
+            const isInCart = items.some(
+              (item) => getItemKey(item) === getItemKey(product)
+            );
             return (
               <Card
                 key={product._id}
@@ -209,11 +213,16 @@ export default function DashboardWishlistPage() {
                 <div className="flex items-center gap-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
                   <Button
                     size="sm"
+                    variant={isInCart ? "outline" : "primary"}
                     className="flex-1"
                     onClick={() => handleAddToCart(product)}
                   >
-                    <ShoppingCart className="h-3.5 w-3.5" />
-                    Add to Cart
+                    {isInCart ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                    )}
+                    {isInCart ? "In Cart" : "Add to Cart"}
                   </Button>
                   <button
                     type="button"
