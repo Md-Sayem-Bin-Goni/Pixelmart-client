@@ -22,7 +22,7 @@ const footerColumns = [
   {
     title: "Creators",
     links: [
-      { label: "Apply to Sell", href: "/dashboard/buyer/apply-seller" },
+      { label: "Apply to Sell", href: "/dashboard/become-seller" },
       { label: "Seller Studio", href: "/dashboard/seller" },
       { label: "Admin Console", href: "/dashboard/admin" },
     ],

@@ -101,7 +101,7 @@ export default function RegisterPage() {
       }
 
       await refreshSession();
-      router.push("/dashboard/buyer");
+      router.push("/dashboard");
       router.refresh();
     } catch {
       setError("Unable to register right now. Please try again.");

@@ -31,7 +31,7 @@ const navLinks = [
   { href: "/explore", label: "Explore", match: "/explore" },
   { href: "/explore?category=UI%20Kits", label: "UI Kits", match: null },
   { href: "/explore?category=Code%20Templates", label: "Templates", match: null },
-  { href: "/dashboard/buyer", label: "Sell", match: "/dashboard" },
+  { href: "/dashboard/become-seller", label: "Sell", match: "/dashboard/become-seller" },
 ];
 
 function getInitials(name?: string | null) {
@@ -66,7 +66,9 @@ export function Navbar({
       ? "/dashboard/admin"
       : effectiveRole === "seller"
       ? "/dashboard/seller"
-      : "/dashboard/buyer";
+      : effectiveRole === "buyer"
+      ? "/dashboard/orders"
+      : "/dashboard";
 
   // Close dropdown on outside click
   useEffect(() => {

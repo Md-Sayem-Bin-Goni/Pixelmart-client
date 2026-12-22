@@ -87,7 +87,7 @@ export default function LoginPage() {
       }
 
       await refreshSession();
-      router.push("/dashboard/buyer");
+      router.push("/dashboard");
       router.refresh();
     } catch {
       setError("Unable to sign in right now. Please try again.");
@@ -102,7 +102,7 @@ export default function LoginPage() {
     try {
       await signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/dashboard/buyer`,
+        callbackURL: `${window.location.origin}/dashboard`,
       });
     } catch {
       setError("Google sign-in could not be started.");

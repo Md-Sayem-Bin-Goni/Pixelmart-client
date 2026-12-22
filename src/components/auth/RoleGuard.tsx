@@ -41,7 +41,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
         ? "/dashboard/admin"
         : user.role === "seller"
         ? "/dashboard/seller"
-        : "/dashboard/buyer";
+        : "/dashboard/orders";
 
     return (
       <section className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-20">

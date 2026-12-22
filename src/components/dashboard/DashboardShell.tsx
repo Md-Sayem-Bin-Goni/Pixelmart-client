@@ -14,6 +14,7 @@ import {
   Users,
   FileCheck,
   LayoutDashboard,
+  DollarSign,
   Menu,
   X,
   LogOut,
@@ -26,28 +27,30 @@ import { Badge } from "@/components/ui/Badge";
 
 interface NavItem {
   label: string;
-  href: string;
+  href?: string;
   icon: React.ComponentType<{ className?: string }>;
+  comingSoon?: boolean;
 }
 
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   buyer: [
-    { label: "My Orders & Downloads", href: "/dashboard/buyer", icon: ShoppingBag },
-    { label: "Become a Seller", href: "/dashboard/buyer/apply-seller", icon: Store },
+    { label: "My Orders & Downloads", href: "/dashboard/orders", icon: ShoppingBag },
+    { label: "Become a Seller", href: "/dashboard/become-seller", icon: Store },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
   seller: [
     { label: "Seller Overview", href: "/dashboard/seller", icon: TrendingUp },
     { label: "My Products", href: "/dashboard/seller/products", icon: Package },
     { label: "Add New Product", href: "/dashboard/seller/products/new", icon: PlusCircle },
-    { label: "My Orders", href: "/dashboard/buyer", icon: ShoppingBag },
+    { label: "Sales & Earnings", href: "/dashboard/seller/sales", icon: DollarSign },
+    { label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
   admin: [
     { label: "Admin Overview", href: "/dashboard/admin", icon: LayoutDashboard },
-    { label: "User Management", href: "/dashboard/admin/users", icon: Users },
-    { label: "Seller Applications", href: "/dashboard/admin/seller-apps", icon: FileCheck },
-    { label: "Product Moderation", href: "/dashboard/admin/products", icon: ShieldCheck },
+    { label: "User Management", icon: Users, comingSoon: true },
+    { label: "Seller Applications", icon: FileCheck, comingSoon: true },
+    { label: "Product Moderation", icon: ShieldCheck, comingSoon: true },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
   ],
 };
@@ -127,6 +130,29 @@ export function DashboardShell({
               <nav className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
+
+                  if (item.comingSoon || !item.href) {
+                    return (
+                      <div
+                        key={item.label}
+                        aria-disabled="true"
+                        title="Coming soon"
+                        className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 dark:text-slate-500"
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {item.label}
+                        </span>
+                        <Badge
+                          variant="warning"
+                          className="shrink-0 px-1.5 py-0 text-[10px]"
+                        >
+                          Coming soon
+                        </Badge>
+                      </div>
+                    );
+                  }
+
                   const active = pathname === item.href;
                   return (
                     <Link
