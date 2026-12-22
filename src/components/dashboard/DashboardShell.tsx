@@ -39,6 +39,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Become a Seller", href: "/dashboard/become-seller", icon: Store },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
+    { label: "Security", href: "/dashboard/security", icon: ShieldCheck },
   ],
   seller: [
     { label: "Seller Overview", href: "/dashboard/seller", icon: TrendingUp },
@@ -49,6 +50,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
     { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
+    { label: "Security", href: "/dashboard/security", icon: ShieldCheck },
   ],
   admin: [
     { label: "Admin Overview", href: "/dashboard/admin", icon: LayoutDashboard },
@@ -74,6 +76,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     },
     { label: "Saved Assets", href: "/dashboard/wishlist", icon: Heart },
     { label: "Profile Settings", href: "/dashboard/profile", icon: User },
+    { label: "Security", href: "/dashboard/security", icon: ShieldCheck },
   ],
 };
 

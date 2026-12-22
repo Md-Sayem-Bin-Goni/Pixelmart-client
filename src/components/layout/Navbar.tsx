@@ -33,6 +33,7 @@ const navLinks = [
   { href: "/explore?category=UI%20Kits", label: "UI Kits", match: null },
   { href: "/explore?category=Code%20Templates", label: "Templates", match: null },
   { href: "/dashboard/become-seller", label: "Sell", match: "/dashboard/become-seller" },
+  { href: "/help", label: "Help", match: "/help" },
 ];
 
 function getInitials(name?: string | null) {

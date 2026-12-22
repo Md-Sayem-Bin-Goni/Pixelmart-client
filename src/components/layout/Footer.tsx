@@ -9,6 +9,7 @@ const footerColumns = [
       { label: "All Products", href: "/explore" },
       { label: "Trending", href: "/explore?sort=popular" },
       { label: "New Releases", href: "/explore?sort=newest" },
+      { label: "Help", href: "/help" },
     ],
   },
   {
