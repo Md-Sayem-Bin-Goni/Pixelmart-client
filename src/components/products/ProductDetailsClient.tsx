@@ -22,6 +22,7 @@ import { Product } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { WishlistButton } from "@/components/products/WishlistButton";
 
 interface ReviewItem {
   _id: string;
@@ -375,14 +376,17 @@ export function ProductDetailsClient({ slug }: { slug: string }) {
                 <Zap className="h-4 w-4" />
                 Buy Now — Instant License
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleAddToCart}
-                className="w-full"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                {addedNotice ? "Added to Cart" : "Add to Cart"}
-              </Button>
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="outline"
+                  onClick={handleAddToCart}
+                  className="flex-1"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {addedNotice ? "Added to Cart" : "Add to Cart"}
+                </Button>
+                <WishlistButton productId={product._id} slug={product.slug} />
+              </div>
             </div>
 
             <dl className="mt-6 space-y-2.5 border-t border-zinc-200 pt-5 text-xs dark:border-zinc-800">

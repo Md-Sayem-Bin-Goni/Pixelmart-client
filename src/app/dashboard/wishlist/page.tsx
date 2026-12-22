@@ -189,7 +189,7 @@ export default function DashboardWishlistPage() {
                   </Link>
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="neutral">{product.category}</Badge>
+                      <Badge variant="default">{product.category}</Badge>
                       <span className="text-sm font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
                         ${Number(effectivePrice).toFixed(2)}
                       </span>
