@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { AiRecommendationsSection } from "@/components/products/AiRecommendationsSection";
 
 interface FaqItem {
   id: string;
@@ -107,6 +108,11 @@ export default function HelpCenterPage() {
           licensing, and payouts.
         </p>
       </div>
+
+      {/* AI Asset Finder */}
+      <section className="mb-8" aria-label="AI Asset Finder">
+        <AiRecommendationsSection compact />
+      </section>
 
       {/* Search & Category Filters */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

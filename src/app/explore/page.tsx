@@ -40,6 +40,32 @@ interface ProductsMeta {
   totalPages: number;
 }
 
+const DEFAULT_PAGE_LIMIT = 6;
+
+function buildPageNumbers(
+  currentPage: number,
+  totalPages: number
+): Array<number | "ellipsis-start" | "ellipsis-end"> {
+  const pages: Array<number | "ellipsis-start" | "ellipsis-end"> = [];
+  if (totalPages <= 7) {
+    for (let index = 1; index <= totalPages; index += 1) {
+      pages.push(index);
+    }
+    return pages;
+  }
+
+  pages.push(1);
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) pages.push("ellipsis-start");
+  for (let index = start; index <= end; index += 1) {
+    pages.push(index);
+  }
+  if (end < totalPages - 1) pages.push("ellipsis-end");
+  pages.push(totalPages);
+  return pages;
+}
+
 function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -57,7 +83,7 @@ function ExploreContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<ProductsMeta>({
     page: 1,
-    limit: 12,
+    limit: DEFAULT_PAGE_LIMIT,
     total: 0,
     totalPages: 1,
   });
@@ -139,7 +165,7 @@ function ExploreContent() {
         if (max) query.set("maxPrice", max);
         query.set("sort", srt);
         query.set("page", p);
-        query.set("limit", "12");
+        query.set("limit", String(DEFAULT_PAGE_LIMIT));
 
         const res = await apiFetch<Product[]>(`/api/products?${query.toString()}`);
 
@@ -149,11 +175,15 @@ function ExploreContent() {
 
         const resMeta = (res as { meta?: ProductsMeta }).meta;
         if (resMeta) {
-          setMeta(resMeta);
+          setMeta({
+            ...resMeta,
+            limit: resMeta.limit || DEFAULT_PAGE_LIMIT,
+            totalPages: Math.max(1, resMeta.totalPages || 1),
+          });
         } else {
           setMeta({
             page: Number(p),
-            limit: 12,
+            limit: DEFAULT_PAGE_LIMIT,
             total: list.length,
             totalPages: 1,
           });
@@ -161,7 +191,12 @@ function ExploreContent() {
       } catch {
         if (!active) return;
         setProducts([]);
-        setMeta({ page: 1, limit: 12, total: 0, totalPages: 1 });
+        setMeta({
+          page: 1,
+          limit: DEFAULT_PAGE_LIMIT,
+          total: 0,
+          totalPages: 1,
+        });
       } finally {
         if (active) setLoading(false);
       }
@@ -196,6 +231,14 @@ function ExploreContent() {
     Boolean(minPrice) ||
     Boolean(maxPrice) ||
     sort !== "newest";
+
+  const totalPages = Math.max(1, meta.totalPages || 1);
+  const currentPage = Math.min(Math.max(1, meta.page || page), totalPages);
+  const pageSize = meta.limit || DEFAULT_PAGE_LIMIT;
+  const startItem =
+    meta.total > 0 ? (currentPage - 1) * pageSize + 1 : 0;
+  const endItem = Math.min(meta.total, currentPage * pageSize);
+  const pageNumbers = buildPageNumbers(currentPage, totalPages);
 
   const FilterPanel = (
     <div className="space-y-6">
@@ -396,31 +439,68 @@ function ExploreContent() {
               </div>
 
               {/* Pagination */}
-              {meta.totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => updateUrl({ page: page - 1 })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Prev
-                  </button>
+              {meta.total > 0 && (
+                <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800 sm:flex-row">
+                  <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                    Showing {startItem}–{endItem} of {meta.total} assets · Page{" "}
+                    {currentPage} of {totalPages}
+                  </p>
 
-                  <span className="px-3 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() =>
+                        updateUrl({ page: Math.max(1, currentPage - 1) })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </button>
 
-                  <button
-                    type="button"
-                    disabled={page >= meta.totalPages}
-                    onClick={() => updateUrl({ page: page + 1 })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
+                    {pageNumbers.map((pageNumber, index) =>
+                      typeof pageNumber === "number" ? (
+                        <button
+                          key={pageNumber}
+                          type="button"
+                          aria-current={
+                            pageNumber === currentPage ? "page" : undefined
+                          }
+                          onClick={() => updateUrl({ page: pageNumber })}
+                          className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors ${
+                            pageNumber === currentPage
+                              ? "border-[#4F46E5] bg-[#4F46E5] text-white"
+                              : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                          }`}
+                        >
+                          {pageNumber}
+                        </button>
+                      ) : (
+                        <span
+                          key={`${pageNumber}-${index}`}
+                          className="px-1 text-xs text-zinc-400"
+                          aria-hidden="true"
+                        >
+                          …
+                        </span>
+                      )
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={currentPage >= totalPages}
+                      onClick={() =>
+                        updateUrl({
+                          page: Math.min(totalPages, currentPage + 1),
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               )}
             </>

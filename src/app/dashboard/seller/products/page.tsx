@@ -11,6 +11,8 @@ import {
   ExternalLink,
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   PackageOpen,
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -27,6 +29,8 @@ const SELLER_PRODUCT_ENDPOINTS = [
   "/api/products/my-products",
   "/api/products/seller",
 ];
+
+const PAGE_SIZE = 4;
 
 async function fetchSellerProducts(): Promise<Product[]> {
   for (const endpoint of SELLER_PRODUCT_ENDPOINTS) {
@@ -48,6 +52,7 @@ export default function SellerProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -95,6 +100,38 @@ export default function SellerProductsPage() {
     });
   }, [products, statusFilter, searchQuery]);
 
+  const totalCount = filteredProducts.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + PAGE_SIZE
+  );
+  const startItem = totalCount === 0 ? 0 : startIndex + 1;
+  const endItem = Math.min(totalCount, startIndex + PAGE_SIZE);
+
+  const pageNumbers = useMemo(() => {
+    const pages: Array<number | "ellipsis-start" | "ellipsis-end"> = [];
+    if (totalPages <= 7) {
+      for (let index = 1; index <= totalPages; index += 1) {
+        pages.push(index);
+      }
+      return pages;
+    }
+
+    pages.push(1);
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(totalPages - 1, currentPage + 1);
+    if (start > 2) pages.push("ellipsis-start");
+    for (let index = start; index <= end; index += 1) {
+      pages.push(index);
+    }
+    if (end < totalPages - 1) pages.push("ellipsis-end");
+    pages.push(totalPages);
+    return pages;
+  }, [currentPage, totalPages]);
+
   const handleDelete = async (product: Product) => {
     const confirmed = window.confirm(
       `Delete "${product.name}"? This action cannot be undone.`
@@ -139,7 +176,10 @@ export default function SellerProductsPage() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search assets..."
               className="w-48 bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100"
             />
@@ -151,7 +191,10 @@ export default function SellerProductsPage() {
                 <button
                   key={tab}
                   type="button"
-                  onClick={() => setStatusFilter(tab)}
+                  onClick={() => {
+                    setStatusFilter(tab);
+                    setPage(1);
+                  }}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                     statusFilter === tab
                       ? "bg-white text-zinc-950 shadow-2xs dark:bg-zinc-950 dark:text-zinc-50"
@@ -241,7 +284,7 @@ export default function SellerProductsPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {filteredProducts.map((product) => {
+          {paginatedProducts.map((product) => {
             const status =
               (product as Product & { status?: string }).status || "pending";
             const salesCount =
@@ -322,6 +365,66 @@ export default function SellerProductsPage() {
               </Card>
             );
           })}
+
+          {totalPages > 1 && (
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-800 sm:flex-row">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Showing {startItem}–{endItem} of {totalCount}{" "}
+                {totalCount === 1 ? "asset" : "assets"} · Page {currentPage} of{" "}
+                {totalPages}
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage <= 1}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Previous
+                </Button>
+
+                {pageNumbers.map((pageNumber, index) =>
+                  typeof pageNumber === "number" ? (
+                    <button
+                      key={pageNumber}
+                      type="button"
+                      aria-current={
+                        pageNumber === currentPage ? "page" : undefined
+                      }
+                      onClick={() => setPage(pageNumber)}
+                      className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors ${
+                        pageNumber === currentPage
+                          ? "border-[#4F46E5] bg-[#4F46E5] text-white"
+                          : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                      }`}
+                    >
+                      {pageNumber}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${pageNumber}-${index}`}
+                      className="px-1 text-xs text-zinc-400"
+                      aria-hidden="true"
+                    >
+                      …
+                    </span>
+                  )
+                )}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage >= totalPages}
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </DashboardShell>
