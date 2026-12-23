@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -12,8 +12,31 @@ import {
   Package,
   Compass,
 } from "lucide-react";
+import { apiFetch, isApiNotFoundError } from "@/lib/api-client";
+import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+
+interface ResolvedOrderSummary {
+  _id: string;
+  orderNumber?: string;
+  paymentReference?: string;
+  paymentStatus?: string;
+  totalAmount?: number;
+}
+
+function extractOrders(payload: unknown): ResolvedOrderSummary[] {
+  if (Array.isArray(payload)) return payload as ResolvedOrderSummary[];
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    for (const key of ["orders", "items", "results"]) {
+      if (Array.isArray(record[key])) {
+        return record[key] as ResolvedOrderSummary[];
+      }
+    }
+  }
+  return [];
+}
 
 export type PaymentResultVariant = "success" | "failed" | "cancelled";
 
@@ -70,6 +93,7 @@ const VARIANT_CONFIG: Record<
 
 export function PaymentStatusView({ variant }: PaymentStatusViewProps) {
   const searchParams = useSearchParams();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const orderId =
     searchParams.get("orderId")?.trim() ||
     searchParams.get("order_id")?.trim() ||
@@ -83,6 +107,84 @@ export function PaymentStatusView({ variant }: PaymentStatusViewProps) {
     searchParams.get("message")?.trim() ||
     searchParams.get("reason")?.trim() ||
     "";
+
+  const [resolvedOrder, setResolvedOrder] =
+    useState<ResolvedOrderSummary | null>(null);
+
+  useEffect(() => {
+    if (variant !== "success" || isAuthLoading || !user) return;
+    if (!orderId && !transactionId) return;
+
+    let active = true;
+    let retryTimer: number | undefined;
+
+    async function fetchResolvedOrder(): Promise<ResolvedOrderSummary | null> {
+      if (orderId) {
+        try {
+          const res = await apiFetch<ResolvedOrderSummary>(
+            `/api/orders/${encodeURIComponent(orderId)}`
+          );
+          if (res?.data?._id) {
+            return res.data;
+          }
+        } catch (err) {
+          if (!isApiNotFoundError(err)) {
+            return null;
+          }
+        }
+      }
+
+      try {
+        const listRes = await apiFetch<unknown>("/api/orders/mine");
+        if (!active) return null;
+        const orders = extractOrders(listRes?.data);
+        const match = orders.find((o) => {
+          if (orderId && (o._id === orderId || o.orderNumber === orderId)) {
+            return true;
+          }
+          if (transactionId && o.paymentReference === transactionId) {
+            return true;
+          }
+          return false;
+        });
+        return match ?? null;
+      } catch {
+        // Leave resolvedOrder null and show query metadata safely.
+        return null;
+      }
+    }
+
+    async function lookupOrder(isRetry: boolean) {
+      const found = await fetchResolvedOrder();
+      if (!active) return;
+
+      if (found) {
+        setResolvedOrder(found);
+      }
+
+      // SSLCommerz callbacks can race the redirect; re-fetch once after a
+      // brief delay so a still-pending order can settle to paid.
+      if (
+        !isRetry &&
+        found?.paymentStatus?.toLowerCase() === "pending"
+      ) {
+        retryTimer = window.setTimeout(() => {
+          if (active) void lookupOrder(true);
+        }, 2000);
+      }
+    }
+
+    void lookupOrder(false);
+    return () => {
+      active = false;
+      if (retryTimer !== undefined) {
+        window.clearTimeout(retryTimer);
+      }
+    };
+  }, [variant, isAuthLoading, user, orderId, transactionId]);
+
+  const effectiveOrderId = resolvedOrder?._id || orderId;
+  const effectiveTranId = resolvedOrder?.paymentReference || transactionId;
 
   const config = VARIANT_CONFIG[variant];
   const Icon = config.Icon;
@@ -111,23 +213,23 @@ export function PaymentStatusView({ variant }: PaymentStatusViewProps) {
             {reason || config.description}
           </p>
 
-          {(orderId || transactionId) && (
+          {(effectiveOrderId || effectiveTranId) && (
             <dl className="mt-6 w-full space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-left text-sm dark:border-zinc-800 dark:bg-zinc-900/60">
-              {orderId && (
+              {effectiveOrderId && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <dt className="text-zinc-500 dark:text-zinc-400">Order ID</dt>
                   <dd className="font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                    {orderId}
+                    {resolvedOrder?.orderNumber || effectiveOrderId}
                   </dd>
                 </div>
               )}
-              {transactionId && (
+              {effectiveTranId && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <dt className="text-zinc-500 dark:text-zinc-400">
                     Transaction ID
                   </dt>
                   <dd className="font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                    {transactionId}
+                    {effectiveTranId}
                   </dd>
                 </div>
               )}
@@ -137,12 +239,16 @@ export function PaymentStatusView({ variant }: PaymentStatusViewProps) {
           <div className="mt-8 flex w-full flex-col gap-2.5 sm:flex-row sm:justify-center">
             {variant === "success" ? (
               <Link
-                href={orderId ? `/dashboard/orders/${encodeURIComponent(orderId)}` : "/dashboard/orders"}
+                href={
+                  effectiveOrderId
+                    ? `/dashboard/orders/${encodeURIComponent(effectiveOrderId)}`
+                    : "/dashboard/orders"
+                }
                 className="w-full sm:w-auto"
               >
                 <Button className="w-full sm:w-auto">
                   <Package className="h-4 w-4" />
-                  {orderId ? "View Order Receipt" : "Go to My Orders"}
+                  {effectiveOrderId ? "View Order Receipt" : "Go to My Orders"}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>

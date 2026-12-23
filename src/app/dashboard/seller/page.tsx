@@ -27,17 +27,100 @@ interface SellerStats {
   totalSales?: number;
 }
 
-const STATS_ENDPOINTS = [
-  "/api/orders/seller/stats",
-  "/api/orders/seller-stats",
-  "/api/seller/stats",
-];
+interface SellerSaleRecord {
+  grossAmount?: number;
+  platformFee?: number;
+  sellerPayoutTotal?: number;
+  netEarnings?: number;
+  totalAmount?: number;
+}
+
+interface SellerSalesResponse {
+  summary?: {
+    totalOrders?: number;
+    totalSales?: number;
+    grossSales?: number;
+    grossRevenue?: number;
+    platformFee?: number;
+    sellerPayouts?: number;
+    sellerPayoutTotal?: number;
+    netEarnings?: number;
+  };
+  sales?: SellerSaleRecord[];
+}
+
+const SELLER_SALES_ENDPOINT = "/api/orders/seller/sales";
 
 const SELLER_PRODUCTS_ENDPOINTS = [
   "/api/products/seller/mine",
   "/api/products/my-products",
   "/api/products/seller",
 ];
+
+function extractStatsFromSales(
+  data: SellerSalesResponse | SellerSaleRecord[] | null | undefined
+): SellerStats | null {
+  if (!data) return null;
+
+  if (Array.isArray(data)) {
+    const grossRevenue = data.reduce(
+      (sum, row) => sum + Number(row.grossAmount ?? row.totalAmount ?? 0),
+      0
+    );
+    const platformFee = data.reduce(
+      (sum, row) => sum + Number(row.platformFee ?? 0),
+      0
+    );
+    const netEarnings = data.reduce(
+      (sum, row) =>
+        sum +
+        Number(
+          row.sellerPayoutTotal ??
+            row.netEarnings ??
+            Number(row.grossAmount ?? row.totalAmount ?? 0) * 0.9
+        ),
+      0
+    );
+    return {
+      grossRevenue,
+      platformFee: platformFee || grossRevenue * 0.1,
+      netEarnings,
+      totalOrders: data.length,
+    };
+  }
+
+  if (typeof data === "object") {
+    const summary = data.summary;
+    const rows = Array.isArray(data.sales) ? data.sales : [];
+
+    if (summary && typeof summary === "object") {
+      const grossRevenue = Number(
+        summary.grossSales ?? summary.grossRevenue ?? 0
+      );
+      const platformFee = Number(summary.platformFee ?? grossRevenue * 0.1);
+      const netEarnings = Number(
+        summary.sellerPayouts ??
+          summary.sellerPayoutTotal ??
+          summary.netEarnings ??
+          grossRevenue * 0.9
+      );
+      return {
+        grossRevenue,
+        platformFee,
+        netEarnings,
+        totalOrders: Number(
+          summary.totalOrders ?? summary.totalSales ?? rows.length
+        ),
+      };
+    }
+
+    if (rows.length > 0) {
+      return extractStatsFromSales(rows);
+    }
+  }
+
+  return null;
+}
 
 async function fetchWithFallback<T>(endpoints: string[]): Promise<T | null> {
   for (const endpoint of endpoints) {
@@ -63,10 +146,14 @@ export default function SellerOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [statsData, productsData] = await Promise.all([
-        fetchWithFallback<SellerStats>(STATS_ENDPOINTS),
+      const [salesData, productsData] = await Promise.all([
+        apiFetch<SellerSalesResponse | SellerSaleRecord[]>(SELLER_SALES_ENDPOINT)
+          .then((res) => res?.data ?? null)
+          .catch(() => null),
         fetchWithFallback<Product[]>(SELLER_PRODUCTS_ENDPOINTS),
       ]);
+
+      const statsData = extractStatsFromSales(salesData);
 
       const productList = Array.isArray(productsData) ? productsData : [];
       setProducts(productList);
