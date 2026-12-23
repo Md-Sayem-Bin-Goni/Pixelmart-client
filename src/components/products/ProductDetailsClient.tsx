@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
   ShoppingBag,
   Zap,
@@ -12,8 +13,11 @@ import {
   FileCode2,
   Tag,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { initializeSslcommerzPayment } from "@/lib/order-payment";
+import { useAuth } from "@/context/AuthContext";
 import { getItemKey, useCart } from "@/context/CartContext";
 import { Product } from "@/types";
 import { Badge } from "@/components/ui/Badge";
@@ -29,6 +33,7 @@ export function ProductDetailsClient({
   initialProduct?: Product;
 }) {
   const router = useRouter();
+  const { user } = useAuth();
 
   const { addItem, items } = useCart();
 
@@ -40,6 +45,8 @@ export function ProductDetailsClient({
   );
   const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [buyNowError, setBuyNowError] = useState<string | null>(null);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -116,10 +123,32 @@ export function ProductDetailsClient({
     addItem(product, 1);
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     if (!product) return;
-    addItem(product, 1);
-    router.push("/checkout");
+    setBuyNowError(null);
+
+    if (!user) {
+      const targetPath = `/products/${product.slug || product._id}`;
+      router.push(`/login?redirect=${encodeURIComponent(targetPath)}`);
+      return;
+    }
+
+    setIsRedirecting(true);
+    try {
+      const { gatewayPageURL } = await initializeSslcommerzPayment({
+        productId: product._id,
+        quantity: 1,
+        currency: "BDT",
+      });
+      window.location.href = gatewayPageURL;
+    } catch (err) {
+      setBuyNowError(
+        err instanceof Error
+          ? err.message
+          : "Could not start SSLCommerz checkout. Please try again."
+      );
+      setIsRedirecting(false);
+    }
   };
 
   if (loading) {
@@ -276,10 +305,34 @@ export function ProductDetailsClient({
             </div>
 
             <div className="mt-5 flex flex-col gap-2.5">
-              <Button onClick={handleBuyNow} className="w-full">
-                <Zap className="h-4 w-4" />
-                Buy Now — Instant License
+              {buyNowError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                >
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{buyNowError}</span>
+                </div>
+              )}
+              <Button
+                onClick={handleBuyNow}
+                isLoading={isRedirecting}
+                disabled={isRedirecting}
+                className="w-full"
+              >
+                {isRedirecting ? (
+                  "Redirecting to SSLCommerz..."
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4" />
+                    Buy Now — Instant License
+                  </>
+                )}
               </Button>
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                Secured by SSLCommerz checkout
+              </p>
               <div className="flex items-center gap-2.5">
                 <Button
                   variant="outline"
