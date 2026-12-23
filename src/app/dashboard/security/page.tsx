@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 import { apiFetch } from "@/lib/api-client";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -37,6 +38,7 @@ interface SessionPayload {
 export default function SecurityPage() {
   const router = useRouter();
   const { user, signOut, clearUser } = useAuth();
+  const { clearCart } = useCart();
 
   const [sessionInfo, setSessionInfo] = useState<SessionPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export default function SecurityPage() {
   const handleSignOut = async () => {
     setSigningOut(true);
     setError(null);
+    clearCart();
     try {
       if (typeof signOut === "function") {
         await signOut();
@@ -77,6 +80,7 @@ export default function SecurityPage() {
         await apiFetch("/api/auth/sign-out", { method: "POST" });
         clearUser();
       }
+      clearCart();
       router.replace("/login");
     } catch (err) {
       setError(

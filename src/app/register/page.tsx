@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { AuthShowcase } from "@/components/auth/AuthShowcase";
+import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 import {
   AlertCircle,
   Check,
@@ -139,6 +140,14 @@ export default function RegisterPage() {
                 <span>{error}</span>
               </div>
             )}
+
+            <GoogleOAuthButton disabled={isLoading} onError={setError} />
+
+            <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+              <span>or continue with</span>
+              <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+            </div>
 
             <form onSubmit={handleRegister} noValidate className="space-y-4">
               <Input

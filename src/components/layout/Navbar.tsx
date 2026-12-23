@@ -51,7 +51,8 @@ export function Navbar({
 }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { itemCount } = useCart();
+  const { itemCount, clearCart } = useCart();
+  const cartCount = user ? itemCount : 0;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -133,9 +134,11 @@ export function Navbar({
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
+    clearCart();
     try {
       await signOut();
     } finally {
+      clearCart();
       setDropdownOpen(false);
       setMobileMenuOpen(false);
       setIsSigningOut(false);
@@ -229,14 +232,14 @@ export function Navbar({
           <Link
             href="/cart"
             onClick={() => setDropdownOpen(false)}
-            aria-label={`Shopping cart${itemCount > 0 ? `, ${itemCount} items` : ""}`}
+            aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ""}`}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200/90 bg-white px-2.5 text-[13px] font-medium text-[#09090B] transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#121215] dark:text-[#F4F4F5] dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
           >
             <ShoppingBag className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-300" />
             <span className="hidden sm:inline">Cart</span>
-            {itemCount > 0 && (
+            {cartCount > 0 && (
               <span className="inline-flex min-w-[18px] items-center justify-center rounded bg-[#4F46E5] px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-white">
-                {itemCount}
+                {cartCount}
               </span>
             )}
           </Link>

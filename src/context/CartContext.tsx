@@ -10,6 +10,16 @@ import React, {
   useState,
 } from "react";
 import { Product } from "@/types";
+import { useAuth } from "@/context/AuthContext";
+import {
+  CART_CLEARED_EVENT,
+  CART_STORAGE_KEY,
+  CART_UPDATED_EVENT,
+  clearStoredCart,
+  removeStoredCartKeys,
+} from "@/lib/cart-storage";
+
+export { clearStoredCart };
 
 export interface CartItem {
   productId: string;
@@ -35,10 +45,6 @@ interface CartContextValue {
   refreshCart: () => CartItem[];
 }
 
-const CART_STORAGE_KEY = "pixelmart_cart_v1";
-const LEGACY_CART_STORAGE_KEYS = ["cart", "pixelmart_cart", "pixelmart_cart_v0"];
-const CART_CLEARED_EVENT = "pixelmart:cart-cleared";
-const CART_UPDATED_EVENT = "pixelmart:cart-updated";
 const CartContext = createContext<CartContextValue | null>(null);
 
 export interface CartItemKeySource {
@@ -112,33 +118,13 @@ function normalizeCartItems(raw: unknown): CartItem[] {
   return Array.from(byKey.values());
 }
 
-function removeLegacyCartKeys() {
-  if (typeof window === "undefined") return;
-  try {
-    const keysToRemove: string[] = [];
-    for (let index = 0; index < window.localStorage.length; index += 1) {
-      const key = window.localStorage.key(index);
-      if (!key || key === CART_STORAGE_KEY) continue;
-      if (
-        LEGACY_CART_STORAGE_KEYS.includes(key) ||
-        key.startsWith("pixelmart_cart_")
-      ) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach((key) => window.localStorage.removeItem(key));
-  } catch {
-    // ignore storage access errors
-  }
-}
-
 function persistCartItems(items: CartItem[]) {
   if (typeof window === "undefined") return;
   try {
-    removeLegacyCartKeys();
     if (items.length === 0) {
-      window.localStorage.removeItem(CART_STORAGE_KEY);
+      removeStoredCartKeys();
     } else {
+      removeStoredCartKeys();
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
     }
   } catch {
@@ -146,20 +132,6 @@ function persistCartItems(items: CartItem[]) {
   }
   window.dispatchEvent(
     new CustomEvent(CART_UPDATED_EVENT, { detail: { items } })
-  );
-}
-
-export function clearStoredCart() {
-  if (typeof window === "undefined") return;
-  try {
-    removeLegacyCartKeys();
-    window.localStorage.removeItem(CART_STORAGE_KEY);
-  } catch {
-    // ignore storage access errors
-  }
-  window.dispatchEvent(new Event(CART_CLEARED_EVENT));
-  window.dispatchEvent(
-    new CustomEvent(CART_UPDATED_EVENT, { detail: { items: [] } })
   );
 }
 
@@ -175,9 +147,23 @@ function readStoredCart(): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems] = useState<CartItem[]>([]);
   const itemsRef = useRef<CartItem[]>([]);
   const hydratedRef = useRef(false);
+  const lastUserIdRef = useRef<string | null | undefined>(undefined);
+
+  const resetCartState = useCallback(() => {
+    removeStoredCartKeys();
+    itemsRef.current = [];
+    setItems([]);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(CART_UPDATED_EVENT, { detail: { items: [] } })
+      );
+    }
+  }, []);
 
   // Single write path: functional state update + immediate persistence of the
   // exact resulting array to the one canonical localStorage key.
@@ -198,30 +184,53 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // One-time hydration on mount, guarded so Strict Mode's double effect
-  // invocation can never write an empty cart back over stored data.
+  // One-time hydration after the auth session resolves. Signed-out visitors
+  // always start with an empty cart and no leftover storage. Guarded so Strict
+  // Mode's double effect invocation never writes an empty cart over stored data.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || isAuthLoading) return;
+    if (hydratedRef.current) return;
     const id = window.setTimeout(() => {
+      if (hydratedRef.current) return;
+      hydratedRef.current = true;
+
+      if (!userId) {
+        removeStoredCartKeys();
+        itemsRef.current = [];
+        setItems([]);
+        return;
+      }
+
       const stored = readStoredCart();
       itemsRef.current = stored;
       setItems(stored);
-      hydratedRef.current = true;
 
       if (stored.length > 0) {
         // Rewrites deduplicated/normalized data and drops legacy/duplicate keys.
         persistCartItems(stored);
       } else {
-        try {
-          removeLegacyCartKeys();
-          window.localStorage.removeItem(CART_STORAGE_KEY);
-        } catch {
-          // ignore storage access errors
-        }
+        removeStoredCartKeys();
       }
     }, 0);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [isAuthLoading, userId]);
+
+  // Reset immediately whenever the authenticated user signs out or changes.
+  useEffect(() => {
+    if (isAuthLoading) return;
+    const previousUserId = lastUserIdRef.current;
+    lastUserIdRef.current = userId;
+
+    const shouldReset =
+      (previousUserId === undefined && userId === null) ||
+      (previousUserId !== undefined && previousUserId !== userId);
+    if (!shouldReset) return;
+
+    const id = window.setTimeout(() => {
+      resetCartState();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [isAuthLoading, userId, resetCartState]);
 
   useEffect(() => {
     const handleExternalClear = () => {
@@ -358,22 +367,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearCart = useCallback(() => {
-    if (typeof window !== "undefined") {
-      try {
-        removeLegacyCartKeys();
-        window.localStorage.removeItem(CART_STORAGE_KEY);
-      } catch {
-        // ignore storage access errors
-      }
-    }
-    itemsRef.current = [];
-    setItems([]);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent(CART_UPDATED_EVENT, { detail: { items: [] } })
-      );
-    }
-  }, []);
+    resetCartState();
+  }, [resetCartState]);
 
   const itemCount = useMemo(
     () => items.reduce((sum, item) => sum + (item.quantity ?? 1), 0),

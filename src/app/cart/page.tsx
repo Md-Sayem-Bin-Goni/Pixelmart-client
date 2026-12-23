@@ -12,13 +12,52 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getItemKey, useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 
 export default function CartPage() {
+  const { user, isLoading } = useAuth();
   const { items, totalItems, subtotal, updateQuantity, removeItem, clearCart } =
     useCart();
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <Card className="p-10 text-center dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            <ShoppingBag className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+            {isLoading ? "Loading your cart" : "Sign in to view your cart"}
+          </h1>
+          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+            {isLoading
+              ? "Checking your session..."
+              : "Sign in to see items saved in your cart and continue to checkout."}
+          </p>
+          {!isLoading && (
+            <div className="mt-6 flex justify-center gap-3">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4338CA]"
+              >
+                Sign in
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+              >
+                Create account
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

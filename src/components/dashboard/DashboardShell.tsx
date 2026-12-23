@@ -22,6 +22,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 import { signOut } from "@/lib/auth-client";
 import { UserRole } from "@/types";
 import { RoleGuard, AccountBlockedScreen } from "@/components/auth/RoleGuard";
@@ -94,6 +95,7 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const { user, clearUser, isBlocked } = useAuth();
+  const { clearCart } = useCart();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -101,6 +103,7 @@ export function DashboardShell({
   const navItems = user ? NAV_BY_ROLE[user.role] : [];
 
   const handleLogout = async () => {
+    clearCart();
     try {
       await signOut();
     } finally {

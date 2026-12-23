@@ -7,7 +7,7 @@ import {
   isApiForbiddenError,
   isBlockedAccountError,
 } from "@/lib/api-client";
-import { clearStoredCart } from "@/context/CartContext";
+import { clearStoredCart } from "@/lib/cart-storage";
 import { UserProfile } from "@/types";
 
 interface AuthContextValue {
@@ -106,14 +106,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearUser = () => {
+    clearStoredCart();
     setUser(null);
     setIsBlocked(false);
     setAccountError(null);
   };
 
   const signOut = async () => {
-    await apiFetch("/api/auth/sign-out", { method: "POST" });
-    clearUser();
+    // Reset the client-side cart immediately so the badge/items can never
+    // linger from the signed-in session while the request is in flight.
+    clearStoredCart();
+    setUser(null);
+    try {
+      await apiFetch("/api/auth/sign-out", { method: "POST" });
+    } finally {
+      setIsBlocked(false);
+      setAccountError(null);
+    }
   };
 
   return (
