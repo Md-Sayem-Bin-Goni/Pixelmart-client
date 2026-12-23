@@ -6,7 +6,6 @@ import {
   Download,
   Package,
   RefreshCw,
-  ExternalLink,
   CheckCircle2,
   Clock,
   AlertCircle,
@@ -15,16 +14,16 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import {
-  apiFetch,
   apiFetchWithFallback,
   isApiNotFoundError,
   isApiRouteNotFoundError,
 } from "@/lib/api-client";
 import { confirmOrderPayment } from "@/lib/order-payment";
-import { clientEnv } from "@/lib/env";
+import { downloadFromEndpoint } from "@/lib/download";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Toast } from "@/components/ui/Toast";
 
 function makeSimulatedTransactionId(): string {
   return `SIMULATED-${Date.now().toString(36).toUpperCase()}`;
@@ -56,12 +55,6 @@ interface OrderRecord {
   items: OrderItem[];
 }
 
-interface DownloadResponse {
-  downloadUrl?: string;
-  url?: string;
-  fileName?: string;
-}
-
 // The current API exposes /mine; the rest are legacy/alternate routes kept
 // as safe fallbacks so order history still loads across deployments.
 const ORDER_ENDPOINTS = [
@@ -87,7 +80,10 @@ export default function BuyerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
-  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
+  const [downloadToast, setDownloadToast] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [paymentFeedback, setPaymentFeedback] = useState<{
     orderId: string;
@@ -168,34 +164,36 @@ export default function BuyerOrdersPage() {
     }
   };
 
-  const handleDownload = async (orderId: string, productId: string) => {
+  const handleDownload = async (
+    orderId: string,
+    productId: string,
+    productName: string,
+    fileType?: string
+  ) => {
     const key = `${orderId}:${productId}`;
     setDownloadingKey(key);
-    setDownloadNotice(null);
+    setDownloadToast(null);
 
     try {
-      const res = await apiFetch<DownloadResponse>(
-        `/api/orders/${orderId}/download/${productId}`
+      const outcome = await downloadFromEndpoint(
+        `/api/orders/${orderId}/download/${encodeURIComponent(productId)}`,
+        { productName, productId, fileType }
       );
-      const url = res.data?.downloadUrl || res.data?.url;
-
-      if (url) {
-        const resolvedUrl = url.startsWith("/")
-          ? `${clientEnv.apiUrl}${url}`
-          : url;
-        window.open(resolvedUrl, "_blank", "noopener,noreferrer");
-        setDownloadNotice("Download started in a new tab.");
-      } else {
-        setDownloadNotice(
-          "Download verified by server. Check your licensed file access."
-        );
-      }
+      setDownloadToast({
+        type: "success",
+        message:
+          outcome.kind === "receipt"
+            ? `License receipt downloaded for ${productName}.`
+            : `Download started for ${productName}.`,
+      });
     } catch (err) {
-      setDownloadNotice(
-        err instanceof Error
-          ? err.message
-          : "Unable to generate download link right now."
-      );
+      setDownloadToast({
+        type: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to download this file right now.",
+      });
     } finally {
       setDownloadingKey(null);
     }
@@ -224,19 +222,6 @@ export default function BuyerOrdersPage() {
           Refresh
         </Button>
       </div>
-
-      {downloadNotice && (
-        <div className="mb-5 flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
-          <span>{downloadNotice}</span>
-          <button
-            type="button"
-            onClick={() => setDownloadNotice(null)}
-            className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {error && (
         <Card className="flex items-center gap-2.5 border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
@@ -413,12 +398,16 @@ export default function BuyerOrdersPage() {
                               variant="outline"
                               isLoading={isDownloading}
                               onClick={() =>
-                                void handleDownload(order._id, item.productId)
+                                void handleDownload(
+                                  order._id,
+                                  item.productId,
+                                  itemTitle,
+                                  item.fileType
+                                )
                               }
                             >
                               <Download className="h-3.5 w-3.5" />
-                              Download
-                              <ExternalLink className="h-3 w-3 opacity-60" />
+                              {isDownloading ? "Downloading..." : "Download"}
                             </Button>
                           ) : (
                             <span className="text-xs text-zinc-400">
@@ -434,6 +423,14 @@ export default function BuyerOrdersPage() {
             );
           })}
         </div>
+      )}
+
+      {downloadToast && (
+        <Toast
+          message={downloadToast.message}
+          variant={downloadToast.type}
+          onDismiss={() => setDownloadToast(null)}
+        />
       )}
     </DashboardShell>
   );

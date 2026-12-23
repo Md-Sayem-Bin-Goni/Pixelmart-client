@@ -18,13 +18,17 @@ import {
   apiFetch,
   apiFetchWithFallback,
   isApiNotFoundError,
-  isApiRouteNotFoundError,
 } from "@/lib/api-client";
-import { clientEnv } from "@/lib/env";
 import { confirmOrderPayment } from "@/lib/order-payment";
+import {
+  downloadFromEndpoint,
+  DownloadRequestError,
+  type DownloadOutcome,
+} from "@/lib/download";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Toast } from "@/components/ui/Toast";
 
 interface OrderItemRecord {
   productId?: string;
@@ -76,6 +80,10 @@ function OrderReceiptContent() {
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [downloadToast, setDownloadToast] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
@@ -174,16 +182,19 @@ function OrderReceiptContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId]);
 
-  const resolveDownloadUrl = (url: string) =>
-    url.startsWith("/") ? `${clientEnv.apiUrl}${url}` : url;
-
   const handleDownload = async (item: OrderItemRecord, idx: number) => {
     const key = `${item.productId || idx}`;
+    const itemTitle = item.name || item.title || "Digital Asset";
+    const fallback = {
+      productName: itemTitle,
+      productId: item.productId,
+      fileType: item.fileType,
+    };
     setDownloadingKey(key);
-    setFeedback(null);
+    setDownloadToast(null);
 
     if (isPending) {
-      setFeedback({
+      setDownloadToast({
         type: "error",
         message:
           "This order is still pending payment. Complete payment to unlock downloads.",
@@ -193,56 +204,49 @@ function OrderReceiptContent() {
     }
 
     try {
-      if (item.downloadUrl) {
-        window.open(
-          resolveDownloadUrl(item.downloadUrl),
-          "_blank",
-          "noopener,noreferrer"
-        );
-        setFeedback({
-          type: "success",
-          message: `Opened download link for ${item.name || item.title || "asset"}.`,
-        });
-        return;
-      }
+      let outcome: DownloadOutcome;
 
-      const query = item.productId
-        ? `?productId=${encodeURIComponent(item.productId)}`
-        : "";
-      let res: { data?: { downloadUrl?: string; url?: string } } | null = null;
-      try {
-        res = await apiFetch<{ downloadUrl?: string; url?: string }>(
-          `/api/orders/${orderId}/download${query}`
-        );
-      } catch (err) {
-        // Legacy fallback only when the orders download route itself is absent.
-        if (isApiRouteNotFoundError(err) && item.productId) {
-          res = await apiFetch<{ downloadUrl?: string; url?: string }>(
-            `/api/products/${encodeURIComponent(item.productId)}/download`
+      if (item.downloadUrl) {
+        outcome = await downloadFromEndpoint(item.downloadUrl, fallback);
+      } else {
+        const query = item.productId
+          ? `?productId=${encodeURIComponent(item.productId)}`
+          : "";
+        try {
+          outcome = await downloadFromEndpoint(
+            `/api/orders/${orderId}/download${query}`,
+            fallback
           );
-        } else {
-          throw err;
+        } catch (err) {
+          // Legacy fallback only when the orders download route itself is absent.
+          if (
+            err instanceof DownloadRequestError &&
+            err.status === 404 &&
+            /route not found/i.test(err.message) &&
+            item.productId
+          ) {
+            outcome = await downloadFromEndpoint(
+              `/api/products/${encodeURIComponent(item.productId)}/download`,
+              fallback
+            );
+          } else {
+            throw err;
+          }
         }
       }
-      const url = res?.data?.downloadUrl || res?.data?.url;
 
-      if (url) {
-        window.open(resolveDownloadUrl(url), "_blank", "noopener,noreferrer");
-        setFeedback({
-          type: "success",
-          message: "Download started in a new tab.",
-        });
-      } else {
-        setFeedback({
-          type: "success",
-          message: "License verified. Check your email or order delivery token.",
-        });
-      }
+      setDownloadToast({
+        type: "success",
+        message:
+          outcome.kind === "receipt"
+            ? `License receipt downloaded for ${itemTitle}.`
+            : `Download started for ${itemTitle}.`,
+      });
     } catch (err) {
-      setFeedback({
+      setDownloadToast({
         type: "error",
         message:
-          err instanceof Error ? err.message : "Could not initiate download.",
+          err instanceof Error ? err.message : "Could not download this file.",
       });
     } finally {
       setDownloadingKey(null);
@@ -429,7 +433,9 @@ function OrderReceiptContent() {
                           onClick={() => void handleDownload(item, idx)}
                         >
                           <Download className="h-3.5 w-3.5" />
-                          Download
+                          {downloadingKey === key
+                            ? "Downloading..."
+                            : "Download"}
                         </Button>
                       </div>
                     </div>
@@ -439,6 +445,14 @@ function OrderReceiptContent() {
             )}
           </Card>
         </div>
+      )}
+
+      {downloadToast && (
+        <Toast
+          message={downloadToast.message}
+          variant={downloadToast.type}
+          onDismiss={() => setDownloadToast(null)}
+        />
       )}
     </DashboardShell>
   );
