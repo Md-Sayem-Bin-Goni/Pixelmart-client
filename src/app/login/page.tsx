@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { clientEnv } from "@/lib/env";
 import { signIn } from "@/lib/auth-client";
 import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/Card";
@@ -100,9 +101,17 @@ export default function LoginPage() {
     setError(null);
     setIsGoogleLoading(true);
     try {
+      const origin = clientEnv.appUrl || window.location.origin;
+      const params = new URLSearchParams(window.location.search);
+      const nextParam = params.get("next") || params.get("callbackUrl");
+      const safePath =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/dashboard";
+
       await signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: `${origin}${safePath}`,
       });
     } catch {
       setError("Google sign-in could not be started.");
