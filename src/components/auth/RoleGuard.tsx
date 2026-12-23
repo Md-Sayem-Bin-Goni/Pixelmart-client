@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
-import { signOut } from "@/lib/auth-client";
 import { UserRole } from "@/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -24,7 +23,7 @@ interface RoleGuardProps {
 }
 
 export function AccountBlockedScreen() {
-  const { accountError, clearUser } = useAuth();
+  const { accountError, clearUser, signOut } = useAuth();
   const { clearCart } = useCart();
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);

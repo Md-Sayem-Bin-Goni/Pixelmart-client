@@ -14,7 +14,7 @@ import {
   Heart,
   X,
 } from "lucide-react";
-import { signOut } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { UserProfile, UserRole } from "@/types";
 import { Button } from "@/components/ui/Button";
@@ -51,6 +51,7 @@ export function Navbar({
 }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { signOut } = useAuth();
   const { itemCount, clearCart } = useCart();
   const cartCount = user ? itemCount : 0;
 

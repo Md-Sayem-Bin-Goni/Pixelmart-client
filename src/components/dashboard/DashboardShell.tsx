@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
-import { signOut } from "@/lib/auth-client";
 import { UserRole } from "@/types";
 import { RoleGuard, AccountBlockedScreen } from "@/components/auth/RoleGuard";
 import { Badge } from "@/components/ui/Badge";
@@ -94,7 +93,7 @@ export function DashboardShell({
   subtitle,
   children,
 }: DashboardShellProps) {
-  const { user, clearUser, isBlocked } = useAuth();
+  const { user, clearUser, signOut, isBlocked } = useAuth();
   const { clearCart } = useCart();
   const pathname = usePathname();
   const router = useRouter();

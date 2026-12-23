@@ -45,18 +45,36 @@ export function GoogleOAuthButton({
     onError?.(null);
     setIsGoogleLoading(true);
     try {
-      const origin = clientEnv.appUrl || window.location.origin;
+      // Prefer the live browser origin so the OAuth callback always returns to
+      // the deployed client origin; fall back to NEXT_PUBLIC_APP_URL when SSR.
+      const origin = (
+        typeof window !== "undefined" && window.location.origin
+          ? window.location.origin
+          : clientEnv.appUrl || "http://localhost:3000"
+      ).replace(/\/+$/, "");
+
       const params = new URLSearchParams(window.location.search);
       const nextParam = params.get("next") || params.get("callbackUrl");
       const safePath =
-        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        nextParam &&
+        nextParam.startsWith("/") &&
+        !nextParam.startsWith("//") &&
+        !nextParam.includes("\\")
           ? nextParam
           : defaultCallbackPath;
 
-      await signIn.social({
+      const result = await signIn.social({
         provider: "google",
         callbackURL: `${origin}${safePath}`,
+        errorCallbackURL: `${origin}/login?error=google`,
       });
+
+      if (result?.error) {
+        onError?.(
+          result.error.message || "Google sign-in could not be started."
+        );
+        setIsGoogleLoading(false);
+      }
     } catch {
       onError?.("Google sign-in could not be started.");
       setIsGoogleLoading(false);

@@ -7,6 +7,7 @@ import {
   isApiForbiddenError,
   isBlockedAccountError,
 } from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
 import { clearStoredCart } from "@/lib/cart-storage";
 import { UserProfile } from "@/types";
 
@@ -25,23 +26,27 @@ const DEFAULT_BLOCKED_MESSAGE =
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function removePrefixedStorageKeys(storage: Storage) {
+  try {
+    const keysToRemove: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key && key.startsWith("pixelmart_")) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => storage.removeItem(key));
+  } catch {
+    // ignore storage access errors
+  }
+}
+
 function clearClientAccountData() {
   if (typeof window === "undefined") return;
 
   clearStoredCart();
-
-  try {
-    const keysToRemove: string[] = [];
-    for (let index = 0; index < window.localStorage.length; index += 1) {
-      const key = window.localStorage.key(index);
-      if (key && key.startsWith("pixelmart_dashboard")) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach((key) => window.localStorage.removeItem(key));
-  } catch {
-    // ignore storage access errors
-  }
+  removePrefixedStorageKeys(window.localStorage);
+  removePrefixedStorageKeys(window.sessionStorage);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -52,6 +57,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSession = async () => {
     try {
+      // Check the Better Auth session first so public pages do not fire a
+      // noisy 401 request to /api/users/me for signed-out visitors.
+      const session = await authClient.getSession();
+      if (!session?.data?.user) {
+        setUser(null);
+        setIsBlocked(false);
+        setAccountError(null);
+        return;
+      }
+
       const res = await apiFetch<UserProfile>("/api/users/me");
       const nextUser = res.data ?? null;
 
@@ -106,22 +121,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearUser = () => {
-    clearStoredCart();
+    clearClientAccountData();
     setUser(null);
     setIsBlocked(false);
     setAccountError(null);
   };
 
   const signOut = async () => {
-    // Reset the client-side cart immediately so the badge/items can never
-    // linger from the signed-in session while the request is in flight.
-    clearStoredCart();
+    // Reset cached user/cart state immediately so nothing lingers while the
+    // sign-out request is in flight or if the server session already expired.
+    clearClientAccountData();
     setUser(null);
+    setIsBlocked(false);
+    setAccountError(null);
     try {
-      await apiFetch("/api/auth/sign-out", { method: "POST" });
+      await authClient.signOut();
+    } catch {
+      // Best-effort server sign-out; local state is already cleared.
     } finally {
-      setIsBlocked(false);
-      setAccountError(null);
+      clearClientAccountData();
     }
   };
 
