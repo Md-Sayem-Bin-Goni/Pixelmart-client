@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  Ban,
   ShoppingBag,
   Zap,
   Star,
@@ -13,6 +14,7 @@ import {
   FileCode2,
   Tag,
   CheckCircle2,
+  ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
@@ -33,9 +35,14 @@ export function ProductDetailsClient({
   initialProduct?: Product;
 }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isBlocked } = useAuth();
 
   const { addItem, items } = useCart();
+
+  const isNonBuyerRole = Boolean(
+    user && (user.role === "seller" || user.role === "admin")
+  );
+  const purchaseDisabled = isBlocked || isNonBuyerRole;
 
   const [product, setProduct] = useState<Product | null>(
     initialProduct ?? null
@@ -119,13 +126,27 @@ export function ProductDetailsClient({
     : false;
 
   const handleAddToCart = () => {
-    if (!product) return;
+    if (!product || purchaseDisabled) return;
     addItem(product, 1);
   };
 
   const handleBuyNow = async () => {
     if (!product) return;
     setBuyNowError(null);
+
+    if (isBlocked) {
+      setBuyNowError(
+        "Your account is suspended. Purchasing and checkout are currently disabled."
+      );
+      return;
+    }
+
+    if (isNonBuyerRole) {
+      setBuyNowError(
+        "Only buyer accounts can purchase digital assets. Switch to a buyer account to place an order."
+      );
+      return;
+    }
 
     if (!user) {
       const targetPath = `/products/${product.slug || product._id}`;
@@ -305,6 +326,33 @@ export function ProductDetailsClient({
             </div>
 
             <div className="mt-5 flex flex-col gap-2.5">
+              {isBlocked && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                >
+                  <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Your account has been suspended. You can continue browsing
+                    public listings, but purchasing and checkout are disabled.
+                  </span>
+                </div>
+              )}
+              {!isBlocked && isNonBuyerRole && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                >
+                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Signed in as{" "}
+                    <span className="font-semibold uppercase">
+                      {user?.role}
+                    </span>
+                    . Only buyer accounts can purchase digital assets.
+                  </span>
+                </div>
+              )}
               {buyNowError && (
                 <div
                   role="alert"
@@ -317,7 +365,7 @@ export function ProductDetailsClient({
               <Button
                 onClick={handleBuyNow}
                 isLoading={isRedirecting}
-                disabled={isRedirecting}
+                disabled={isRedirecting || purchaseDisabled}
                 className="w-full"
               >
                 {isRedirecting ? (
@@ -337,6 +385,7 @@ export function ProductDetailsClient({
                 <Button
                   variant="outline"
                   onClick={handleAddToCart}
+                  disabled={purchaseDisabled}
                   className="flex-1"
                 >
                   {isInCart ? (

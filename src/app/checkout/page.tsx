@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   CheckCircle2,
   CreditCard,
+  ShieldAlert,
   ShieldCheck,
   AlertCircle,
   Lock,
@@ -62,14 +63,58 @@ function getCartItemFields(item: unknown) {
 
 function CheckoutContent() {
   const { items, subtotal, totalItems, clearCart } = useCart();
-  const { user } = useAuth();
+  const { user, isBlocked } = useAuth();
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (user && user.role !== "buyer") {
+    const dashboardHref =
+      user.role === "admin" ? "/dashboard/admin" : "/dashboard/seller";
+
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <Card className="p-10 text-center dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-zinc-950 dark:text-zinc-50">
+            Buyer Account Required
+          </h1>
+          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+            Your current role (
+            <span className="font-semibold uppercase">{user.role}</span>) cannot
+            initiate purchases or complete checkout on PixelMart. Please sign in
+            with a buyer account to purchase digital assets.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href={dashboardHref}>
+              <Button variant="primary">Go to My Dashboard</Button>
+            </Link>
+            <Link href="/explore">
+              <Button variant="outline">Browse Marketplace</Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
+
+    if (isBlocked) {
+      setError(
+        "Your account is suspended. Checkout and purchases are currently disabled."
+      );
+      return;
+    }
+
+    if (!user || user.role !== "buyer") {
+      setError("Only buyer accounts can initiate checkout.");
+      return;
+    }
 
     setError(null);
     setIsProcessing(true);

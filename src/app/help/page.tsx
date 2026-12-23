@@ -41,7 +41,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: "Creators",
     question: "How do I become a verified PixelMart seller?",
     answer:
-      "Navigate to Become a Seller (/become-seller), submit your studio details and portfolio link, and wait for admin approval in the Seller Applications review queue.",
+      "Navigate to Become a Seller (/dashboard/become-seller), submit your studio details and portfolio link, and wait for admin approval in the Seller Applications review queue.",
   },
   {
     id: "sl-2",
@@ -198,7 +198,7 @@ export default function HelpCenterPage() {
           </Card>
         </Link>
 
-        <Link href="/become-seller">
+        <Link href="/dashboard/become-seller">
           <Card className="flex h-full flex-col justify-between p-4 transition-colors hover:border-[#4F46E5]/50 dark:border-zinc-800 dark:bg-zinc-950">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-zinc-50">
               <Store className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />

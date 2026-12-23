@@ -64,7 +64,7 @@ function getReviewErrorMessage(err: unknown, fallback: string): string {
 export function ProductReviewsSection({
   productId,
 }: ProductReviewsSectionProps) {
-  const { user } = useAuth();
+  const { user, isBlocked } = useAuth();
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -237,7 +237,11 @@ export function ProductReviewsSection({
         </div>
       )}
 
-      {user ? (
+      {isBlocked ? (
+        <Card className="p-4 text-sm text-rose-700 border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 sm:p-5">
+          Your account is suspended. You can read reviews, but submitting new reviews is disabled.
+        </Card>
+      ) : user ? (
         <Card className="p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-5">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

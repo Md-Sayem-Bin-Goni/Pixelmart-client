@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Search, Sparkles, TrendingUp, ShieldCheck } from "lucide-react";
+import { ArrowRight, Search, Sparkles, TrendingUp, ShieldCheck, Store } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { Product } from "@/types";
 import { ProductCard } from "@/components/products/ProductCard";
@@ -238,6 +238,42 @@ export default function HomePage() {
       {/* AI Recommendations */}
       <section className="pt-12">
         <AiRecommendationsSection />
+      </section>
+
+      {/* Become a Seller CTA */}
+      <section className="mt-12 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 sm:p-8 lg:p-10">
+        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <Store className="h-3 w-3" />
+              <span>For Creators & Studios</span>
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+              Sell your digital craft on PixelMart.
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              Publish UI kits, Next.js starters, icons, fonts, and 3D packs to a
+              focused audience of builders. Keep 90% of every sale with instant
+              licensed delivery and admin-reviewed quality trust.
+            </p>
+          </div>
+
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+            <Link
+              href="/dashboard/become-seller"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4338CA]"
+            >
+              Become a Seller
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/sellers"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              Explore Creators
+            </Link>
+          </div>
+        </div>
       </section>
     </div>
   );

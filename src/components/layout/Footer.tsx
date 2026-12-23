@@ -29,6 +29,15 @@ const footerColumns = [
     ],
   },
   {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
+  {
     title: "Account",
     links: [
       { label: "Sign In", href: "/login" },
@@ -112,7 +121,7 @@ export function Footer() {
           </div>
 
           {/* Link Columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-5">
             {footerColumns.map((column) => (
               <div key={column.title} className="space-y-3">
                 <h3 className="text-xs font-semibold text-[#09090B] dark:text-zinc-200">

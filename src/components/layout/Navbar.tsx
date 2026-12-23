@@ -28,11 +28,10 @@ interface NavbarProps {
   onClearUser?: () => void;
 }
 
-const navLinks = [
+const baseNavLinks = [
   { href: "/explore", label: "Explore", match: "/explore" },
   { href: "/explore?category=UI%20Kits", label: "UI Kits", match: null },
   { href: "/explore?category=Code%20Templates", label: "Templates", match: null },
-  { href: "/dashboard/become-seller", label: "Sell", match: "/dashboard/become-seller" },
   { href: "/help", label: "Help", match: "/help" },
 ];
 
@@ -73,6 +72,30 @@ export function Navbar({
       : effectiveRole === "buyer"
       ? "/dashboard/orders"
       : "/dashboard";
+
+  const showBecomeSellerLink = !effectiveRole || effectiveRole === "buyer";
+  const navLinks = [
+    ...baseNavLinks,
+    ...(showBecomeSellerLink
+      ? [
+          {
+            href: "/dashboard/become-seller",
+            label: "Become a Seller",
+            match: "/dashboard/become-seller",
+          },
+        ]
+      : [
+          {
+            href: dashboardHref,
+            label:
+              effectiveRole === "admin" ? "Admin Console" : "Seller Studio",
+            match:
+              effectiveRole === "admin"
+                ? "/dashboard/admin"
+                : "/dashboard/seller",
+          },
+        ]),
+  ];
 
   // Close dropdown on outside click
   useEffect(() => {
