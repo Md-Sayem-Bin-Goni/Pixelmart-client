@@ -8,6 +8,7 @@
   --color-surface-subtle: #F4F4F5;
   --color-ink: #09090B;
   --color-muted: #71717A;
+  --color-border: var(--border);
   --color-brand: #4F46E5;
   --color-brand-hover: #4338CA;
   --color-accent: #10B981;
@@ -16,10 +17,12 @@
 }
 
 :root {
+  --border: #E4E4E7;
   color-scheme: light;
 }
 
 .dark {
+  --border: #3F3F46;
   color-scheme: dark;
 }
 

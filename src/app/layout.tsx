@@ -19,6 +19,22 @@ export const metadata: Metadata = {
   title: "PixelMart — Curated Digital Product Marketplace",
   description:
     "Vetted UI kits, Next.js templates, icon libraries, 3D assets, and typefaces from independent creators.",
+  icons: {
+    icon: [
+      {
+        url: "/icon",
+        type: "image/png",
+        sizes: "64x64",
+      },
+    ],
+    apple: [
+      {
+        url: "/apple-icon",
+        type: "image/png",
+        sizes: "180x180",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
