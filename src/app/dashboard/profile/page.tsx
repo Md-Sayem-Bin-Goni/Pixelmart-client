@@ -1,25 +1,110 @@
 "use client";
 
-import React, { useState } from "react";
-import { Save, CheckCircle2, AlertCircle, Lock } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
+  Upload,
+  Trash2,
+} from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
+import { clientEnv } from "@/lib/env";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
 const readOnlyFieldClass =
   "h-10 w-full cursor-default rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-600 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300";
 
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+interface ProfileDraft {
+  name: string;
+  phone: string;
+  bio: string;
+  image: string;
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function extractUploadedUrl(payload: unknown): string {
+  if (!payload || typeof payload !== "object") return "";
+  const record = payload as Record<string, unknown>;
+  const nested =
+    record.data && typeof record.data === "object"
+      ? (record.data as Record<string, unknown>)
+      : record;
+
+  for (const key of ["url", "imageUrl", "displayUrl", "secure_url"]) {
+    const val = nested[key];
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return "";
+}
+
+function extractUploadErrorMessage(payload: unknown, status: number): string {
+  const readMessage = (value: unknown): string => {
+    if (typeof value === "string") return value.trim();
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      if (typeof record.message === "string") return record.message.trim();
+      if (typeof record.error === "string") return record.error.trim();
+    }
+    return "";
+  };
+
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    const data =
+      record.data && typeof record.data === "object"
+        ? (record.data as Record<string, unknown>)
+        : null;
+
+    const candidates = [
+      data?.message,
+      record.message,
+      data?.error,
+      record.error,
+      data?.detail,
+      record.detail,
+    ];
+
+    for (const candidate of candidates) {
+      const message = readMessage(candidate);
+      if (message) return message;
+    }
+  }
+
+  return `Image upload failed (status ${status}). Try pasting a direct image URL instead.`;
+}
+
 export default function ProfileSettingsPage() {
   const { user, refreshSession } = useAuth();
+  const avatarFileInputRef = useRef<HTMLInputElement>(null);
 
-  const [draft, setDraft] = useState<{
-    name: string;
-    phone: string;
-    bio: string;
-  } | null>(null);
+  const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [avatarNotice, setAvatarNotice] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -28,18 +113,116 @@ export default function ProfileSettingsPage() {
   const baselineName = user?.name || "";
   const baselinePhone = user?.phone || "";
   const baselineBio = user?.bio || "";
+  const baselineImage = user?.image || "";
 
   const name = draft?.name ?? baselineName;
   const phone = draft?.phone ?? baselinePhone;
   const bio = draft?.bio ?? baselineBio;
+  const avatarUrl = draft?.image ?? baselineImage;
+
+  const trimmedAvatarUrl = avatarUrl.trim();
+  const showAvatarPreview =
+    Boolean(trimmedAvatarUrl) &&
+    isValidHttpUrl(trimmedAvatarUrl) &&
+    failedAvatarUrl !== trimmedAvatarUrl;
 
   const isDirty =
     draft !== null &&
-    (name !== baselineName || phone !== baselinePhone || bio !== baselineBio);
+    (name !== baselineName ||
+      phone !== baselinePhone ||
+      bio !== baselineBio ||
+      avatarUrl !== baselineImage);
 
-  const updateDraft = (patch: Partial<{ name: string; phone: string; bio: string }>) => {
-    setDraft({ name, phone, bio, ...patch });
+  const updateDraft = (patch: Partial<ProfileDraft>) => {
+    setDraft({ name, phone, bio, image: avatarUrl, ...patch });
     setFeedback(null);
+  };
+
+  const handleAvatarFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setAvatarNotice(null);
+
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      setAvatarNotice({
+        type: "error",
+        message: "Please select a JPEG, PNG, or WebP image.",
+      });
+      if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_AVATAR_BYTES) {
+      setAvatarNotice({
+        type: "error",
+        message: "Image size must be 5 MB or smaller.",
+      });
+      if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const response = await fetch(`${clientEnv.apiUrl}/api/uploads/image`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const rawBody = await response.text().catch(() => "");
+      let payload: unknown = null;
+      if (rawBody) {
+        try {
+          payload = JSON.parse(rawBody) as unknown;
+        } catch {
+          payload = null;
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(extractUploadErrorMessage(payload, response.status));
+      }
+
+      const uploadedUrl = extractUploadedUrl(payload);
+      if (!uploadedUrl || !isValidHttpUrl(uploadedUrl)) {
+        throw new Error(
+          "Upload succeeded, but no valid image URL was returned."
+        );
+      }
+
+      updateDraft({ image: uploadedUrl });
+      setFailedAvatarUrl(null);
+      setAvatarNotice({
+        type: "success",
+        message: "Profile picture uploaded. Save changes to apply it.",
+      });
+    } catch (err) {
+      setAvatarNotice({
+        type: "error",
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not upload image. Try pasting a direct image URL instead.",
+      });
+    } finally {
+      setIsUploadingAvatar(false);
+      if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveAvatar = () => {
+    updateDraft({ image: "" });
+    setFailedAvatarUrl(null);
+    setAvatarNotice({
+      type: "success",
+      message: "Profile picture removed from preview. Save changes to apply it.",
+    });
   };
 
   const isBlocked = Boolean(user?.isBlocked);
@@ -59,6 +242,15 @@ export default function ProfileSettingsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+
+    if (trimmedAvatarUrl && !isValidHttpUrl(trimmedAvatarUrl)) {
+      setFeedback({
+        type: "error",
+        message: "Profile picture must be a valid http(s) URL.",
+      });
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -68,11 +260,14 @@ export default function ProfileSettingsPage() {
           name: name.trim(),
           phone: phone.trim(),
           bio: bio.trim(),
+          image: trimmedAvatarUrl,
         }),
       });
 
       await refreshSession();
       setDraft(null);
+      setAvatarNotice(null);
+      setFailedAvatarUrl(null);
       setFeedback({
         type: "success",
         message: "Your profile has been updated successfully.",
@@ -93,6 +288,9 @@ export default function ProfileSettingsPage() {
   const handleReset = () => {
     setDraft(null);
     setFeedback(null);
+    setAvatarNotice(null);
+    setFailedAvatarUrl(null);
+    if (avatarFileInputRef.current) avatarFileInputRef.current.value = "";
   };
 
   return (
@@ -103,8 +301,8 @@ export default function ProfileSettingsPage() {
     >
       <div className="space-y-6">
         {/* Profile Header Banner */}
-        <section className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-zinc-800 dark:bg-[#121215] dark:shadow-none">
-          <div className="relative h-24 overflow-hidden border-b border-zinc-200/90 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 sm:h-28">
+        <section className="rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-zinc-800 dark:bg-[#121215] dark:shadow-none">
+          <div className="relative h-24 overflow-hidden rounded-t-xl border-b border-zinc-200/90 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 sm:h-28">
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px] dark:hidden"
@@ -118,16 +316,17 @@ export default function ProfileSettingsPage() {
           <div className="px-5 pb-5 sm:px-6 sm:pb-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-5">
-                <div className="-mt-10 shrink-0 sm:-mt-12">
-                  {user?.image ? (
+                <div className="relative z-20 -mt-12 h-24 w-24 shrink-0 rounded-full border border-zinc-200 bg-zinc-50 ring-4 ring-white dark:border-zinc-700 dark:bg-zinc-800 dark:ring-[#121215] sm:-mt-16 sm:h-28 sm:w-28">
+                  {showAvatarPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element -- dynamic user avatar URL
                     <img
-                      src={user.image}
-                      alt={user.name || "Profile avatar"}
-                      className="h-20 w-20 rounded-full border border-zinc-200 object-cover ring-4 ring-white dark:border-zinc-700 dark:ring-[#121215] sm:h-24 sm:w-24"
+                      src={trimmedAvatarUrl}
+                      alt={user?.name || "Profile avatar"}
+                      onError={() => setFailedAvatarUrl(trimmedAvatarUrl)}
+                      className="h-full w-full rounded-full object-cover object-top"
                     />
                   ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-2xl font-semibold tracking-tight text-zinc-900 ring-4 ring-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:ring-[#121215] sm:h-24 sm:w-24 sm:text-3xl">
+                    <div className="flex h-full w-full items-center justify-center rounded-full text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-3xl">
                       {initials}
                     </div>
                   )}
@@ -212,6 +411,107 @@ export default function ProfileSettingsPage() {
               </div>
               <div className="md:col-span-8">
                 <div className="space-y-5 rounded-xl border border-zinc-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-zinc-800 dark:bg-[#121215] dark:shadow-none sm:p-6">
+                  <div className="space-y-3">
+                    <label
+                      htmlFor="profile-avatar-url"
+                      className="block text-[13px] font-medium text-[#09090B] dark:text-zinc-200"
+                    >
+                      Profile Picture
+                    </label>
+
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800">
+                        {showAvatarPreview ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- dynamic user avatar URL
+                          <img
+                            src={trimmedAvatarUrl}
+                            alt={user?.name || "Profile picture preview"}
+                            onError={() => setFailedAvatarUrl(trimmedAvatarUrl)}
+                            className="h-full w-full rounded-full object-cover object-top"
+                          />
+                        ) : (
+                          <span className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                            {initials}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          ref={avatarFileInputRef}
+                          id="profile-avatar-upload"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          onChange={handleAvatarFileChange}
+                          disabled={isUploadingAvatar || isSaving}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => avatarFileInputRef.current?.click()}
+                          isLoading={isUploadingAvatar}
+                          disabled={isSaving}
+                        >
+                          {!isUploadingAvatar && (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          {isUploadingAvatar ? "Uploading..." : "Upload Image"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRemoveAvatar}
+                          disabled={
+                            !avatarUrl || isUploadingAvatar || isSaving
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Remove / Reset
+                        </Button>
+                      </div>
+                    </div>
+
+                    <Input
+                      id="profile-avatar-url"
+                      type="text"
+                      inputMode="url"
+                      autoComplete="url"
+                      value={avatarUrl}
+                      onChange={(e) => {
+                        updateDraft({ image: e.target.value });
+                        setAvatarNotice(null);
+                        setFailedAvatarUrl(null);
+                      }}
+                      placeholder="https://example.com/avatar.jpg"
+                      hint="Upload a JPEG, PNG, or WebP image (max 5 MB), or paste a direct image URL."
+                    />
+
+                    {avatarNotice && (
+                      <div
+                        role={
+                          avatarNotice.type === "error" ? "alert" : "status"
+                        }
+                        className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+                          avatarNotice.type === "success"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                            : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                        }`}
+                      >
+                        {avatarNotice.type === "success" ? (
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="break-words leading-snug">
+                          {avatarNotice.message}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
                   <Input
                     id="profile-name"
                     label="Full Name"
@@ -417,13 +717,14 @@ export default function ProfileSettingsPage() {
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                disabled={!isDirty || isSaving}
+                disabled={!isDirty || isSaving || isUploadingAvatar}
               >
                 Discard Changes
               </Button>
               <Button
                 type="submit"
                 isLoading={isSaving}
+                disabled={isUploadingAvatar}
                 className="min-w-[132px]"
               >
                 {!isSaving && <Save className="h-3.5 w-3.5" />}
