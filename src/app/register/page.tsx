@@ -223,7 +223,10 @@ export default function RegisterPage() {
         message: "Profile photo uploaded and ready.",
       });
     } catch (err) {
-      // Keep the URL mode/input available as a fallback when upload fails.
+      // Reveal the direct URL input immediately as a fallback when upload
+      // fails, while keeping registration submit available.
+      setPhotoMode("url");
+      setFieldErrors((prev) => ({ ...prev, image: undefined }));
       setPhotoNotice({
         type: "error",
         message:
@@ -488,21 +491,23 @@ export default function RegisterPage() {
                     )}
 
                     {photoNotice && (
-                      <p
+                      <div
                         role={photoNotice.type === "error" ? "alert" : "status"}
-                        className={`flex items-center gap-1 text-[11px] ${
+                        className={`flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-medium ${
                           photoNotice.type === "success"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                            : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
                         }`}
                       >
                         {photoNotice.type === "success" ? (
-                          <CheckCircle2 className="h-3 w-3 shrink-0" />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         ) : (
-                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         )}
-                        <span className="break-words">{photoNotice.message}</span>
-                      </p>
+                        <span className="min-w-0 break-words leading-snug">
+                          {photoNotice.message}
+                        </span>
+                      </div>
                     )}
 
                     {!photoNotice && previewFailed && trimmedPhotoUrl && (

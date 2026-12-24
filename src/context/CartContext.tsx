@@ -151,7 +151,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const userId = user?.id ?? null;
   const [items, setItems] = useState<CartItem[]>([]);
   const itemsRef = useRef<CartItem[]>([]);
-  const hydratedRef = useRef(false);
+  const hasHydratedRef = useRef(false);
   const lastUserIdRef = useRef<string | null | undefined>(undefined);
 
   const resetCartState = useCallback(() => {
@@ -175,7 +175,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setItems((prev) => {
         const next = normalizeCartItems(updater(prev));
         itemsRef.current = next;
-        if (options.persist !== false && hydratedRef.current) {
+        if (options.persist !== false && hasHydratedRef.current) {
           persistCartItems(next);
         }
         return next;
@@ -184,36 +184,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // One-time hydration after the auth session resolves. Signed-out visitors
-  // always start with an empty cart and no leftover storage. Guarded so Strict
-  // Mode's double effect invocation never writes an empty cart over stored data.
+  // Save effect runs before hydration in the effect order below and is guarded
+  // by hasHydratedRef, so initial mount or auth-loading renders can never
+  // overwrite pixelmart_cart_v1 with an empty array.
   useEffect(() => {
-    if (typeof window === "undefined" || isAuthLoading) return;
-    if (hydratedRef.current) return;
-    const id = window.setTimeout(() => {
-      if (hydratedRef.current) return;
-      hydratedRef.current = true;
+    if (!hasHydratedRef.current || isAuthLoading) return;
+    persistCartItems(items);
+  }, [items, isAuthLoading]);
 
-      if (!userId) {
-        removeStoredCartKeys();
-        itemsRef.current = [];
-        setItems([]);
-        return;
-      }
+  // Hydrate stored cart items immediately on mount, before any auth-dependent
+  // sync runs, so a hard reload or direct navigation preserves the cart.
+  useEffect(() => {
+    if (typeof window === "undefined" || hasHydratedRef.current) return;
 
-      const stored = readStoredCart();
-      itemsRef.current = stored;
-      setItems(stored);
+    const stored = readStoredCart();
+    itemsRef.current = stored;
+    setItems(stored);
+    hasHydratedRef.current = true;
 
-      if (stored.length > 0) {
-        // Rewrites deduplicated/normalized data and drops legacy/duplicate keys.
-        persistCartItems(stored);
-      } else {
-        removeStoredCartKeys();
-      }
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [isAuthLoading, userId]);
+    if (stored.length > 0) {
+      // Rewrites deduplicated/normalized data and drops legacy/duplicate keys.
+      persistCartItems(stored);
+    } else {
+      removeStoredCartKeys();
+    }
+  }, []);
 
   // Reset immediately whenever the authenticated user signs out or changes.
   useEffect(() => {
@@ -267,6 +262,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const stored = readStoredCart();
     itemsRef.current = stored;
     setItems(stored);
+    hasHydratedRef.current = true;
     return stored;
   }, []);
 

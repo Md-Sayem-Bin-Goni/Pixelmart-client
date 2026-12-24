@@ -505,9 +505,17 @@ export default function ProfileSettingsPage() {
                         ) : (
                           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         )}
-                        <span className="break-words leading-snug">
-                          {avatarNotice.message}
-                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <p className="break-words leading-snug">
+                            {avatarNotice.message}
+                          </p>
+                          {avatarNotice.type === "error" && (
+                            <p className="font-normal leading-snug opacity-90">
+                              You can still paste a direct image URL above and
+                              save your profile without uploading.
+                            </p>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
