@@ -90,10 +90,10 @@ export function WishlistButton({
         onClick={toggleSave}
         aria-pressed={saved}
         aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
           saved
             ? "border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-400"
-            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            : "border-border/60 bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground"
         } ${className}`}
       >
         <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
@@ -106,14 +106,15 @@ export function WishlistButton({
       type="button"
       onClick={toggleSave}
       aria-pressed={saved}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors ${
+      aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
         saved
           ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300"
-          : "border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          : "border-border/60 bg-background text-foreground hover:border-foreground/20 hover:bg-muted/50"
       } ${className}`}
     >
       <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
-      {saved ? "Saved" : "Save Asset"}
+      <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
     </button>
   );
 }
