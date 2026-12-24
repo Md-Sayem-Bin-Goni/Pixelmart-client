@@ -80,14 +80,14 @@ const socialLinks = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-zinc-200/80 bg-white transition-colors dark:border-zinc-800/80 dark:bg-[#0A0A0C]">
+    <footer className="border-t border-border/60 bg-background transition-colors">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="space-y-4 lg:col-span-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-[#09090B] dark:text-[#F4F4F5]"
+              className="inline-flex items-center gap-2 text-foreground"
             >
               <LogoMark className="h-[18px] w-[18px]" />
               <span className="font-display text-[15px] font-bold tracking-[-0.03em]">
@@ -95,7 +95,7 @@ export function Footer() {
               </span>
             </Link>
 
-            <p className="max-w-xs text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">
               Curated digital products — UI kits, code templates, icons, 3D
               assets, and fonts — crafted by independent studios.
             </p>
@@ -112,7 +112,7 @@ export function Footer() {
                       : undefined
                   }
                   aria-label={item.label}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200/90 bg-[#FAFAFA] text-zinc-500 transition-colors hover:border-zinc-300 hover:text-[#09090B] dark:border-zinc-800 dark:bg-[#121215] dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-[#F4F4F5]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-card text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
                 >
                   {item.icon}
                 </a>
@@ -124,7 +124,7 @@ export function Footer() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-5">
             {footerColumns.map((column) => (
               <div key={column.title} className="space-y-3">
-                <h3 className="text-xs font-semibold text-[#09090B] dark:text-zinc-200">
+                <h3 className="text-xs font-semibold text-foreground">
                   {column.title}
                 </h3>
                 <ul className="space-y-2 text-[13px]">
@@ -132,7 +132,7 @@ export function Footer() {
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-zinc-500 transition-colors hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-[#F4F4F5]"
+                        className="text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {link.label}
                       </Link>
@@ -144,7 +144,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-zinc-200/70 pt-6 text-xs text-zinc-500 sm:flex-row dark:border-zinc-800/80 dark:text-zinc-500">
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>© 2026 PixelMart. All rights reserved.</p>
           <p className="inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />

@@ -9,6 +9,7 @@ import {
   Loader2,
   MessageSquareText,
   RefreshCw,
+  Search,
   Sparkles,
   Star,
   Wand2,
@@ -286,38 +287,38 @@ export function AiRecommendationsSection({
   return (
     <section
       aria-labelledby="ai-recommendations-heading"
-      className={`rounded-2xl border border-zinc-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-950 ${
-        compact ? "p-4 sm:p-5" : "p-5 sm:p-7"
+      className={`rounded-xl border border-border/60 bg-card ${
+        compact ? "p-4 sm:p-5" : "p-5 sm:p-6"
       }`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5] dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
-            <Sparkles className="h-3 w-3" />
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5" />
             <span>AI Asset Finder</span>
           </div>
           <h2
             id="ai-recommendations-heading"
-            className={`font-bold tracking-tight text-zinc-950 dark:text-zinc-50 ${
+            className={`font-display font-bold tracking-[-0.025em] text-foreground ${
               compact ? "text-lg sm:text-xl" : "text-xl sm:text-2xl"
             }`}
           >
             Describe what you&apos;re building
           </h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             Get tailored digital product matches
             {initialCategory ? ` in ${initialCategory}` : ""} with short explanations.
           </p>
         </div>
 
         {hasSearched && !loading && !error && (
-          <span
-            className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xs font-medium ${
-              isFallback
-                ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-                : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
-            }`}
-          >
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-border/60 bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                isFallback ? "bg-amber-500" : "bg-emerald-500"
+              }`}
+            />
             <Wand2 className="h-3 w-3" />
             {badgeLabel}
           </span>
@@ -330,7 +331,7 @@ export function AiRecommendationsSection({
         className={`flex flex-col gap-2 sm:flex-row ${compact ? "mt-4" : "mt-5"}`}
       >
         <div className="relative flex-1">
-          <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={query}
@@ -340,14 +341,14 @@ export function AiRecommendationsSection({
             }}
             placeholder='e.g. "Dark mode SaaS analytics dashboard in Next.js"'
             aria-label="Describe the digital product you need"
-            className="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50/70 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#4F46E5] focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-indigo-500 dark:focus:bg-zinc-950"
+            className="h-11 w-full rounded-lg border border-border/60 bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none focus:ring-2 focus:ring-foreground/5"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? (
             <>
@@ -356,8 +357,8 @@ export function AiRecommendationsSection({
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4" />
-              <span>Recommend</span>
+              <Search className="h-4 w-4" />
+              <span>Find assets</span>
             </>
           )}
         </button>
@@ -365,7 +366,7 @@ export function AiRecommendationsSection({
 
       {/* Suggestion Chips */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <span className="text-xs font-medium text-muted-foreground">
           Try:
         </span>
         {SUGGESTION_CHIPS.map((chip) => (
@@ -374,7 +375,7 @@ export function AiRecommendationsSection({
             type="button"
             disabled={loading}
             onClick={() => handleChipClick(chip)}
-            className="cursor-pointer rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-[#4F46E5] hover:text-[#4F46E5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
+            className="cursor-pointer rounded-md border border-border/60 bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:bg-muted/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {chip}
           </button>
@@ -385,7 +386,7 @@ export function AiRecommendationsSection({
       {error && (
         <div
           role="alert"
-          className="mt-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-3 rounded-lg border border-rose-200/70 bg-rose-50/70 p-3.5 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between"
         >
           <span className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -396,7 +397,7 @@ export function AiRecommendationsSection({
               type="button"
               onClick={() => void fetchRecommendations(lastQuery)}
               disabled={loading}
-              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-500/20 sm:self-center"
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-lg border border-rose-300/70 bg-background px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100/70 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:bg-transparent dark:text-rose-200 dark:hover:bg-rose-500/15 sm:self-center"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -419,14 +420,14 @@ export function AiRecommendationsSection({
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="flex h-full flex-col overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-900/40"
+              className="flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card"
             >
-              <div className="aspect-[16/10] w-full animate-pulse bg-zinc-200/80 dark:bg-zinc-800" />
+              <div className="aspect-[16/10] w-full animate-pulse bg-muted" />
               <div className="flex flex-1 flex-col gap-2.5 p-3.5">
-                <div className="h-3 w-1/2 animate-pulse rounded bg-zinc-200/80 dark:bg-zinc-800" />
-                <div className="h-4 w-4/5 animate-pulse rounded bg-zinc-200/80 dark:bg-zinc-800" />
-                <div className="h-3 w-full animate-pulse rounded bg-zinc-200/80 dark:bg-zinc-800" />
-                <div className="mt-auto h-4 w-1/3 animate-pulse rounded bg-zinc-200/80 dark:bg-zinc-800 pt-2" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="mt-auto h-4 w-1/3 animate-pulse rounded bg-muted pt-2" />
               </div>
             </div>
           ))}
@@ -437,11 +438,9 @@ export function AiRecommendationsSection({
       {!loading && hasSearched && !error && reply && (
         <div
           role="status"
-          className="mt-4 flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-4 text-sm leading-relaxed text-zinc-800 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-zinc-200"
+          className="mt-4 flex items-start gap-3 rounded-lg border border-border/60 bg-muted/30 p-4 text-sm leading-relaxed text-foreground"
         >
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white dark:bg-indigo-500">
-            <MessageSquareText className="h-3.5 w-3.5" />
-          </span>
+          <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1 whitespace-pre-line">{reply}</div>
         </div>
       )}
@@ -463,14 +462,14 @@ export function AiRecommendationsSection({
             return (
               <article
                 key={product._id}
-                className="group flex h-full flex-col overflow-hidden rounded-xl border border-zinc-200/90 bg-white transition-colors hover:border-[#4F46E5]/60 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-indigo-500/60"
+                className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_8px_24px_rgba(9,9,11,0.05)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
               >
                 <Link
                   href={href}
-                  className="relative block aspect-[16/10] shrink-0 overflow-hidden border-b border-zinc-100 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
+                  className="relative block aspect-[16/10] shrink-0 overflow-hidden border-b border-border/60 bg-muted"
                 >
                   {imageFailed ? (
-                    <div className="flex h-full w-full items-center justify-center text-zinc-400 dark:text-zinc-600">
+                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                       <ImageOff className="h-6 w-6" />
                     </div>
                   ) : (
@@ -480,54 +479,54 @@ export function AiRecommendationsSection({
                       alt={product.name}
                       loading="lazy"
                       onError={() => handleImageError(product._id)}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
                     />
                   )}
                   {hasDiscount && (
-                    <span className="absolute left-2.5 top-2.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    <span className="absolute left-3 top-3 rounded-md bg-foreground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-background">
                       Sale
                     </span>
                   )}
                 </Link>
 
                 <div className="flex flex-1 flex-col p-3.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    <span className="truncate">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span className="truncate font-medium uppercase tracking-[0.08em]">
                       {product.category || "Digital Asset"}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-zinc-700 dark:text-zinc-300">
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                    <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+                      <Star className="h-3 w-3 fill-current text-muted-foreground" />
                       {rating > 0 ? rating.toFixed(1) : "New"}
                     </span>
                   </div>
 
                   <Link
                     href={href}
-                    className="mt-1.5 line-clamp-1 text-sm font-semibold tracking-tight text-zinc-950 transition-colors hover:text-[#4F46E5] dark:text-zinc-50 dark:hover:text-indigo-400"
+                    className="mt-2 line-clamp-1 text-sm font-semibold tracking-[-0.01em] text-foreground underline-offset-4 transition-colors hover:underline hover:decoration-border"
                   >
                     {product.name}
                   </Link>
 
                   {product.sellerName && (
-                    <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
                       by {product.sellerName}
                     </p>
                   )}
 
                   {(product.reason || product.shortDescription) && (
-                    <p className="mt-2 line-clamp-2 rounded-lg border border-indigo-100/80 bg-indigo-50/50 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-zinc-300">
+                    <p className="mt-2 line-clamp-2 border-l-2 border-border/60 pl-2.5 text-xs leading-relaxed text-muted-foreground">
                       {product.reason || product.shortDescription}
                     </p>
                   )}
 
                   <div className="mt-auto pt-3">
-                    <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
+                    <div className="flex items-center justify-between border-t border-border/60 pt-3">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-sm font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+                        <span className="text-sm font-semibold tabular-nums text-foreground">
                           ${displayPrice}
                         </span>
                         {hasDiscount && (
-                          <span className="text-xs tabular-nums text-zinc-400 line-through">
+                          <span className="text-xs tabular-nums text-muted-foreground line-through">
                             ${product.price}
                           </span>
                         )}
@@ -535,7 +534,7 @@ export function AiRecommendationsSection({
 
                       <Link
                         href={href}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
                       >
                         View
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -551,7 +550,7 @@ export function AiRecommendationsSection({
 
       {/* Empty State */}
       {!loading && hasSearched && !error && !reply && results.length === 0 && (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 p-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-400">
+        <div className="mt-4 rounded-lg border border-dashed border-border/60 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
           No matches found for &ldquo;{lastQuery}&rdquo;. Try broadening your prompt or picking a suggestion above.
         </div>
       )}
